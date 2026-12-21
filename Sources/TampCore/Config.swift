@@ -104,7 +104,7 @@ public struct FolderConfig: Codable, Identifiable, Hashable, Sendable {
     public var settle: Double = 600
     /// Полный обход раз в столько секунд; 0 — только вручную.
     public var rescan: Double = 7 * 86400
-    public var algorithm: Algorithm = .lzfse
+    public var algorithm: Algorithm = .lzbitmap
     /// Файлы больше 5 ГБ: как в общих настройках, сжимать или нет.
     public var bigFiles: BigFilesRule = .global
     /// Свои исключения папки (вдобавок к общим).
@@ -122,6 +122,7 @@ public struct FolderConfig: Codable, Identifiable, Hashable, Sendable {
         enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
         settle = try c.decodeIfPresent(Double.self, forKey: .settle) ?? 600
         rescan = try c.decodeIfPresent(Double.self, forKey: .rescan) ?? 7 * 86400
+        // Без ключа — настройки тех версий, где по умолчанию был LZFSE: такая папка на нём и остаётся.
         algorithm = try c.decodeIfPresent(Algorithm.self, forKey: .algorithm) ?? .lzfse
         useGlobalExcludes = try c.decodeIfPresent(Bool.self, forKey: .useGlobalExcludes) ?? true
         if let masks = try? c.decode([String].self, forKey: .excludes) {
@@ -200,7 +201,7 @@ public struct Settings: Codable, Sendable {
         Excludes((f.useGlobalExcludes ? [globalExcludes] : []) + [f.excludes])
     }
 
-    /// Действующие правила папки одной строкой. Не совпали с правилами последнего обхода — нужен новый:
+    /// Действующие правила папки одной строкой (алгоритма здесь нет: его смена не пересжимает сжатое). Не совпали с правилами последнего обхода — нужен новый:
     /// так подхватываются и правки в окне, и смена общих правил, и обновление Tamp.
     func rules(for f: FolderConfig) -> String {
         let sets = (f.useGlobalExcludes ? [globalExcludes] : []) + [f.excludes]

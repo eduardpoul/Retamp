@@ -94,6 +94,26 @@ public enum Sys {
         return Array(buf.prefix(m))
     }
 
+    /// Тип сжатия decmpfs у сжатого файла (12 — LZFSE, 14 — LZBITMAP и т. д.); nil — файл не сжат.
+    public static func compressionType(path: String) -> UInt32? {
+        guard let st = lstat(path), isCompressed(st) else { return nil }
+        var h = [UInt8](repeating: 0, count: 4096)   // атрибут не бывает больше 3802 байт
+        let n = getxattr(path, decmpfsName, &h, h.count, 0, XATTR_NOFOLLOW | XATTR_SHOWCOMPRESSION)
+        guard n >= 16 else { return nil }
+        return h[4..<8].reversed().reduce(0) { $0 << 8 | UInt32($1) }
+    }
+
+    /// Название алгоритма по типу decmpfs.
+    public static func compressionName(_ type: UInt32) -> String {
+        switch type {
+        case 3, 4: "zlib"
+        case 7, 8: "LZVN"
+        case 11, 12: "LZFSE"
+        case 13, 14: "LZBITMAP"
+        default: "тип \(type)"
+        }
+    }
+
     /// Все пользовательские атрибуты файла (без служебных атрибутов сжатия).
     public static func xattrSnapshot(path: String) -> [String: [UInt8]] {
         var out: [String: [UInt8]] = [:]

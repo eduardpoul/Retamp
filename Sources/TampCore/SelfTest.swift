@@ -27,7 +27,7 @@ public enum SelfTest {
             for i in 0..<lines { s += "line \(i) compressible payload \((i * 7919 + seed) % 1000) tamp\n" }
             fm.createFile(atPath: path, contents: Data(s.utf8))
         }
-        func random(_ path: String, bytes: Int) -> Data {
+        func random(bytes: Int) -> Data {
             var d = Data(count: bytes)
             d.withUnsafeMutableBytes { arc4random_buf($0.baseAddress, bytes) }
             return d
@@ -63,32 +63,71 @@ public enum SelfTest {
         check(r1.after < r1.before / 4, "места меньше: \(r1.before) → \(r1.after)")
         check((try? fm.contentsOfDirectory(atPath: journal.homeWork))?.isEmpty == true, "рабочая папка пуста")
 
-        // 2. Маленький файл: данные внутри атрибута.
-        section("маленький файл")
-        let s2 = base + "/small.txt"
-        text(s2, lines: 150)
-        let hs2 = FileOps.hash(path: s2)
-        let r2 = comp.compress(s2, o)
-        check(r2.kind == .compressed && FileOps.hash(path: s2) == hs2, "сжат и читается (\(r2.kind))")
+        check(o.algorithm == .lzbitmap && Sys.compressionType(path: a) == 14, "по умолчанию LZBITMAP (тип 14)")
 
-        // 3. LZVN с несжимаемым блоком внутри.
-        section("LZVN")
-        let s3 = base + "/mixed.bin"
-        var d3 = random(s3, bytes: 65536 * 2)
-        var t = ""
-        for i in 0..<20000 { t += "row \(i) lzvn test data \(i % 97)\n" }
-        d3.append(Data(t.utf8))
-        fm.createFile(atPath: s3, contents: d3)
-        let hs3 = FileOps.hash(path: s3)
-        var o3 = o
-        o3.algorithm = .lzvn
-        let r3 = comp.compress(s3, o3)
-        check(r3.kind == .compressed && FileOps.hash(path: s3) == hs3, "сжат и читается (\(r3.kind) \(r3.detail ?? ""))")
+        // 2–3. Оба алгоритма: маленький файл (данные внутри атрибута) и несжимаемые блоки внутри файла.
+        for algo in Algorithm.allCases {
+            var oa = o
+            oa.algorithm = algo
+            section("\(algo.title): маленький файл")
+            for lines in [5, 20, 150] {
+                let s2 = base + "/small-\(algo.rawValue)-\(lines).txt"
+                text(s2, lines: lines)
+                let hs2 = FileOps.hash(path: s2)
+                let r2 = comp.compress(s2, oa)
+                check(r2.kind == .compressed && FileOps.hash(path: s2) == hs2, "\(lines) строк: сжат и читается (\(r2.kind) \(r2.detail ?? ""))")
+                check(Sys.compressionType(path: s2) == algo.inlineType, "\(lines) строк: внутри атрибута, тип \(algo.inlineType)")
+            }
+
+            // Несжимаемые блоки в начале, в середине и неполный в конце; keepLimit 0 — запись вторым проходом.
+            section("\(algo.title): несжимаемые блоки внутри")
+            var t = ""
+            for i in 0..<20000 { t += "row \(i) mixed test data \(i % 97)\n" }
+            let rows = Data(t.utf8)
+            for keep in [o.keepLimit, 0] {
+                let s3 = base + "/mixed-\(algo.rawValue)-\(keep).bin"
+                let d3 = random(bytes: 65536 * 2) + rows + random(bytes: 65536 * 2) + rows + random(bytes: 1000)
+                fm.createFile(atPath: s3, contents: d3)
+                oa.keepLimit = keep
+                let r3 = comp.compress(s3, oa)
+                check(r3.kind == .compressed && Sys.compressionType(path: s3) == algo.forkType, "сжат, тип \(algo.forkType) (\(r3.kind) \(r3.detail ?? ""))")
+                check((try? Data(contentsOf: URL(fileURLWithPath: s3))) == d3, "содержимое байт в байт")
+            }
+        }
+
+        // 3а. Сжатое раньше (другим алгоритмом или не Tamp) не пересжимается.
+        section("сжатое раньше")
+        var oz = o
+        oz.algorithm = .lzfse
+        let e1 = base + "/was-lzfse.txt"
+        text(e1, lines: 20000)
+        check(comp.compress(e1, oz).kind == .compressed, "LZFSE сжат")
+        // zlib и LZVN внутри атрибута: байт-метка «без сжатия» и сами данные — так их пишет система.
+        let raw = [UInt8](repeating: 0x41, count: 3000)
+        func foreign(_ path: String, type: UInt32, mark: UInt8) {
+            fm.createFile(atPath: path, contents: nil)
+            let attr = Decmpfs.header(type: type, size: UInt64(raw.count)) + [mark] + raw
+            _ = attr.withUnsafeBytes { setxattr(path, Sys.decmpfsName, $0.baseAddress, attr.count, 0, XATTR_NOFOLLOW) }
+            chflags(path, Sys.compressedFlag)
+        }
+        let e2 = base + "/was-zlib.txt", e3 = base + "/was-lzvn.txt"
+        foreign(e2, type: 3, mark: 0xff)
+        foreign(e3, type: 7, mark: 0x06)
+        for (p, type) in [(e1, UInt32(12)), (e2, 3), (e3, 7)] {
+            let name = Sys.compressionName(type), before = Sys.lstat(p)!
+            if p != e1 { check(fm.contents(atPath: p) == Data(raw), "\(name) читается") }
+            for algo in Algorithm.allCases {
+                var oe = o
+                oe.algorithm = algo
+                check(comp.compress(p, oe).reason == .alreadyCompressed, "\(name) → \(algo.title): пропущен")
+            }
+            check(Sys.compressionType(path: p) == type && Sys.sameTime(Sys.lstat(p)!.st_ctimespec, before.st_ctimespec), "\(name): файл не тронут")
+        }
 
         // 4. Несжимаемый файл не трогается вовсе.
         section("несжимаемый")
         let s4 = base + "/random.bin"
-        fm.createFile(atPath: s4, contents: random(s4, bytes: 1 << 20))
+        fm.createFile(atPath: s4, contents: random(bytes: 1 << 20))
         let st4 = Sys.lstat(s4)!
         let r4 = comp.compress(s4, o)
         let st4b = Sys.lstat(s4)!
@@ -262,13 +301,21 @@ public enum SelfTest {
             check(a14.enabled && a14.path == "/Users/x/Dev" && a14.excludes.isEmpty && a14.bigFiles == .global && a14.useGlobalExcludes,
                   "первая папка: включена, старые маски перешли в общие")
             check(b14.excludes == ExcludeSet(extensions: ["mp3"], names: ["node_modules"], folders: ["node_modules", "Games/cache"]) && b14.bigFiles == .no
-                  && b14.algorithm == .lzvn && b14.settle == 60, "вторая папка: свои маски разложены, «большие файлы» выключены (\(b14.excludes))")
+                  && b14.settle == 60, "вторая папка: свои маски разложены, «большие файлы» выключены (\(b14.excludes))")
+            check(a14.algorithm == .lzfse && b14.algorithm == .lzbitmap, "алгоритм: LZFSE остаётся, LZVN переходит на LZBITMAP")
             check(s14.parallel == 3 && !s14.pauseOnBattery && s14.globalExcludes == .globalDefaults && s14.compressBigFiles, "общие настройки на месте")
             check(!s14.allowsBigFiles(b14) && s14.allowsBigFiles(a14), "правило больших файлов по папкам")
             if let again = try? JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(s14)) {
                 check(again.folders == s14.folders && again.globalExcludes == s14.globalExcludes, "новый формат читается обратно")
             } else { check(false, "новый формат не читается") }
         } else { check(false, "старый файл настроек не прочитан") }
+        let bare = try? JSONDecoder().decode(FolderConfig.self, from: Data(#"{"path":"/Users/x/C"}"#.utf8))
+        check(bare?.algorithm == .lzfse, "папка из старых настроек без алгоритма остаётся на LZFSE")
+        var fresh = FolderConfig(path: "/Users/x/D")
+        check(fresh.algorithm == .lzbitmap, "новая папка получает LZBITMAP")
+        let rules = Settings().rules(for: fresh)
+        fresh.algorithm = .lzfse
+        check(Settings().rules(for: fresh) == rules, "смена алгоритма не меняет правил обхода")
 
         o = Compressor.Options()
         try? fm.removeItem(atPath: base)

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Невидимое сжатие файлов на Mac</title>
+<style>
+:root{--ink:#191919;--sub:#5c5c5c;--line:#e2e2e2;--soft:#f4f6f9;--bm:#257de0;--fs:#f47230;--gr:#a9b0b8;--raw:#3b4149}
+*{box-sizing:border-box;min-width:0}
+@page{size:A4;margin:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:#fff;color:var(--ink);font:14px/1.5 -apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+.page{width:794px;height:1122px;margin:0 auto;padding:52px 56px 0;position:relative;break-after:page;overflow:hidden}
+.page:last-child{break-after:auto}
+.foot{position:absolute;left:56px;right:56px;bottom:26px;display:flex;justify-content:space-between;font-size:11.5px;color:var(--sub)}
+h1{font-size:42px;line-height:1.08;letter-spacing:-.02em;margin:0 0 14px;font-weight:750}
+h2{font-size:25px;line-height:1.2;letter-spacing:-.01em;margin:0 0 8px;font-weight:700}
+h3{font-size:16px;line-height:1.3;margin:0 0 6px;font-weight:650}
+p{margin:0 0 10px}
+.lede{font-size:18px;line-height:1.45;max-width:640px;margin:0}
+.hero{background:#0f2747;color:#fff;margin:-52px -56px 30px;padding:50px 56px 38px}
+.hero .cap{color:#c4d3e8;font-size:13.5px;margin:30px 0 12px}
+.hb{display:grid;grid-template-columns:118px 1fr;gap:14px;align-items:center;margin-bottom:10px}
+.hb span{font-size:14.5px}
+.hb div{height:40px;border-radius:0 4px 4px 0;display:flex;align-items:center;padding-left:14px;font-weight:650;font-size:17px;white-space:nowrap}
+.hb .o{overflow:visible;padding-left:0}
+.hb .o b{font-weight:650;margin-left:12px}
+.hb i{display:block;height:40px;border-radius:0 4px 4px 0}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin:0 0 26px}
+.three p{margin:0;color:var(--sub)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+.leg{display:flex;gap:20px;font-size:13px;color:var(--sub);margin:12px 0 14px;flex-wrap:wrap}
+.leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.row{display:grid;grid-template-columns:232px 1fr;gap:16px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.row .n{line-height:1.3}.row .n small{display:block;color:var(--sub);font-size:12px}
+.bar{display:flex;align-items:center;height:15px;font-size:12px;font-variant-numeric:tabular-nums}
+.bar+.bar{margin-top:2px}
+.bar i{display:block;height:15px;border-radius:0 4px 4px 0;flex:none}
+.bar b{font-weight:500;margin-left:7px}
+.sp{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;margin-bottom:7px;font-size:13.5px}
+.sp .bar,.sp .bar i{height:19px}.sp .bar{font-size:13px}
+.note{background:var(--soft);border-radius:10px;padding:16px 20px;margin-top:20px}
+.note p:last-child{margin:0}
+ul{margin:0 0 10px;padding-left:18px}li{margin-bottom:5px}
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums;margin-bottom:18px}
+th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+th{font-weight:600;color:var(--sub);vertical-align:bottom}
+.m{font-weight:700}
+.pick td,.pick th{text-align:left;vertical-align:top;font-size:13.5px;padding:8px 14px 8px 0}
+</style>
+</head>
+<body>
+
+<section class="page">
+  <div class="hero">
+    <h1>Невидимое сжатие<br>файлов на Mac</h1>
+    <p class="lede">Код, данные и часть игровых файлов могут занимать на диске примерно в 3–5 раз меньше и при этом открываться как обычно. Мы сравнили все четыре формата, которые умеет читать сама macOS.</p>
+    <p class="cap">Файл с данными (JSON) на 5 ГБ: сколько места он занимает на диске</p>
+    <div id="hero"></div>
+  </div>
+
+  <div class="three">
+    <div><h3>LZBITMAP быстрее</h3><p>Большие файлы сжимает и читает примерно вдвое быстрее, чем LZFSE.</p></div>
+    <div><h3>LZFSE экономит больше</h3><p>Разница заметна на коде и данных. На играх она всего несколько процентов.</p></div>
+    <div><h3>Видео не выигрывает</h3><p>Оно уже сжато внутри, поэтому места не освобождает ни один формат.</p></div>
+  </div>
+
+  <h2>Что это такое</h2>
+  <p>В macOS есть встроенное сжатие файлов. Это не архив: файл остаётся на своём месте, с тем же именем и размером, и открывается в любой программе. Сжаты только его данные на диске, а распаковывает их сама система в момент чтения. Так Apple хранит значительную часть файлов самой macOS.</p>
+  <div class="two" style="margin-top:16px">
+    <div><h3>Что остаётся как было</h3>
+      <ul><li>Файлы видны в Finder и открываются двойным щелчком.</li><li>Содержимое совпадает с исходным байт в байт.</li><li>Ничего не нужно распаковывать вручную, и никакая программа для чтения не нужна.</li></ul></div>
+    <div><h3>Что можно заметить</h3>
+      <ul><li>В свойствах файла размер «на диске» меньше обычного.</li><li>Файлы на несколько гигабайт в первый раз читаются дольше.</li><li>Если файл изменить, он снова станет несжатым, и его надо сжать заново.</li></ul></div>
+  </div>
+  <div class="foot"><span>Невидимое сжатие файлов на Mac</span><span>1 из 4</span></div>
+</section>
+
+<section class="page">
+  <h2>Выигрыш зависит от файла, а не от формата</h2>
+  <p>Код, данные и библиотеки сжимаются в несколько раз любым форматом. То, что уже сжато внутри, почти не меняется: видео, звук, многие картинки. Даже внутри одной игры разница огромная: модели уменьшились до 29 %, а картинки только до 86–93 %.</p>
+  <div class="leg" id="leg1"></div>
+  <div id="sizes"></div>
+  <p style="color:var(--sub);font-size:12.5px;margin-top:12px">Показано, сколько процентов от исходного места файл занимает после сжатия. Чем короче полоса, тем лучше. На графике два лучших формата, цифры по всем четырём на странице 4.</p>
+  <div class="note"><h3>Почему размер мелких файлов уменьшается слабее</h3><p>Диск выдаёт место кусками по 4 КБ. Файл, который сжался с 20 до 5 КБ, всё равно займёт 8 КБ, поэтому папка с тысячами мелких файлов выигрывает меньше, чем один большой файл с такими же данными.</p></div>
+  <h3 style="margin-top:22px">Как тестировали</h3>
+  <ul style="font-size:12.5px;line-height:1.42;margin:0">
+    <li>MacBook Pro с M5 Pro, macOS 27.3, встроенный накопитель, 21 декабря 2026 года. На других Mac секунды будут другими.</li>
+    <li>Файлы настоящие: наборы данных, исходный код, библиотеки и файлы двух игр серии Trails. Тест шёл на копиях, после сжатия каждый файл сверили с исходным, все совпали.</li>
+    <li>Скорость измерена в один поток. Читали с диска, а не из памяти, и брали лучший из 2–3 проходов. Файлы по 5 ГБ в формате zlib сжимались одновременно с другим форматом.</li>
+    <li>На Mac работали и другие программы, поэтому небольшая разница между форматами может быть случайной.</li>
+  </ul>
+  <div class="foot"><span>Невидимое сжатие файлов на Mac</span><span>2 из 4</span></div>
+</section>
+
+<section class="page">
+  <h2>По скорости форматы отличаются в разы</h2>
+  <p>Здесь время для одного файла на 5 ГБ, в секундах. Чем короче полоса, тем лучше.</p>
+  <h3 style="margin-top:18px">Чтение с диска</h3>
+  <div class="two" id="read"></div>
+  <h3 style="margin-top:20px">Сжатие</h3>
+  <div class="two" id="pack"></div>
+  <div class="note"><h3>Почему сжатый файл читается дольше</h3><p>Накопитель в этом Mac отдаёт около 13 ГБ в секунду, и процессор распаковывает медленнее, чем диск читает. На файлах до пары сотен мегабайт это доли секунды. Когда файл уже в памяти, он читается так же быстро, как несжатый. Программы, которые читают в несколько потоков, тоже теряют меньше: с 8 потоками тот же файл JSON в LZBITMAP прочитался за 0,7 с против 0,6 с без сжатия.</p></div>
+
+  <h2 style="margin-top:28px">Какой формат выбрать</h2>
+  <table class="pick"><tbody id="pick"></tbody></table>
+  <div class="foot"><span>Невидимое сжатие файлов на Mac</span><span>3 из 4</span></div>
+</section>
+
+<section class="page">
+  <h2 style="margin-bottom:12px">Все результаты</h2>
+  <div id="tables"></div>
+  <div class="foot"><span>Невидимое сжатие файлов на Mac</span><span>4 из 4</span></div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s), f=(x,d)=>x.toFixed(d).replace('.',',');
+const C={raw:'var(--raw)',fs:'var(--fs)',bm:'var(--bm)',vn:'var(--gr)',zl:'var(--gr)'}, N={raw:'Без сжатия',fs:'LZFSE',bm:'LZBITMAP',vn:'LZVN',zl:'zlib'};
+// name, note, unit, [raw,fs,bm,vn,zl] on disk, compress [fs,bm,vn,zl], read [raw,fs,bm,vn,zl]
+const D=[
+['Данные JSON','1 файл, 5 ГБ','ГБ',[5,.785,1.041,.940,.824],[19.8,9.0,31.7,49.7],[.39,2.02,.96,1.78,3.745]],
+['Модели из игры','1 файл, 5 ГБ','ГБ',[5,1.437,1.4547,1.660,1.414],[23.6,10.7,27.9,36.3],[.38,2.76,1.33,2.03,6.01]],
+['Данные JSON','1 файл, 200 МБ','МБ',[200,39.7,52.4,49.1,41.9],[.98,.41,1.40,2.44],[.02,.10,.05,.11,.20]],
+['Картинки из игры','1 файл, 200 МБ','МБ',[200,172.6,185.1,190.4,171.8],[1.11,.48,1.43,4.26],[.02,.23,.06,.16,.61]],
+['Видео','1 файл, 200 МБ','МБ',[200,202.3,200.1,200,200],[.68,.47,.60,2.19],[.02,.21,.04,.04,.04]],
+['Библиотеки программ','100 файлов по ~1 МБ','МБ',[88.6,14.8,15.9,16.5,14.8],[.45,.19,.56,.65],[.02,.08,.07,.13,.12]],
+['Файлы игры','100 файлов по ~1 МБ','МБ',[93.2,81.9,84.3,85.6,81.4],[.40,.23,.50,1.55],[.02,.13,.06,.08,.33]],
+['Мелкие файлы игры','3000 файлов, в основном звуки и картинки','МБ',[183.5,175.3,176.0,177.1,174.5],[1.08,.84,1.11,3.31],[.31,.51,.36,.37,1.20]],
+['Исходный код','5000 файлов','МБ',[117.8,34.2,41.9,38.9,34.1],[1.12,.83,1.35,2.17],[.44,.62,.54,.58,.63]]];
+const bar=(k,w,t)=>`<div class="bar"><i style="width:${w}%;background:${C[k]}"></i><b>${t}</b></div>`;
+const leg=a=>a.map(k=>`<span><i style="background:${C[k]}"></i>${N[k]}</span>`).join('');
+$('#hero').innerHTML=[['Без сжатия',5,'#7f93ad'],['LZBITMAP',1.041,'#5aa5f7'],['LZFSE',.785,'#f98a50']].map(([n,v,c])=>`<div class="hb"><span>${n}</span><div class="o"><i style="width:${v/5*84}%;background:${c}"></i><b>${v==5?'5':f(v,2)} ГБ</b></div></div>`).join('');
+$('#leg1').innerHTML=leg(['fs','bm']);
+$('#sizes').innerHTML=[...D].sort((a,b)=>a[3][2]/a[3][0]-b[3][2]/b[3][0]).map(d=>`<div class="row"><div class="n">${d[0]}<small>${d[1]}</small></div><div>${[['fs',1],['bm',2]].map(([k,i])=>{const p=d[3][i]/d[3][0]*100;return bar(k,p*.88,Math.round(p)+' %')}).join('')}</div></div>`).join('');
+const panel=(ix,max,ks,off)=>[0,1].map(i=>`<div><p style="color:var(--sub);margin:0 0 8px">${i?'Модели из игры':'Данные JSON'}</p>${ks.map((k,j)=>`<div class="sp"><span>${N[k]}</span>${bar(k,D[i][ix][j]/max*82,f(D[i][ix][j],ix==5?1:0))}</div>`).join('')}</div>`).join('');
+$('#read').innerHTML=panel(5,6.01,['raw','fs','bm','vn','zl']);
+$('#pack').innerHTML=panel(4,49.7,['fs','bm','vn','zl']);
+$('#pick').innerHTML=[
+['LZBITMAP','Лучший выбор по умолчанию, особенно для игр и больших файлов. Самый новый из четырёх: Mac со старой системой может такой файл не открыть.'],
+['LZFSE','Когда важнее место: код, данные, документы, которые редко читаются целиком.'],
+['LZVN','Им Apple сжимает многие системные файлы macOS. По нашим замерам LZBITMAP почти везде быстрее при похожем размере.'],
+['zlib','Самый старый. По размеру как LZFSE, но почти везде медленнее.']].map(r=>`<tr><th style="width:110px;color:var(--ink)">${r[0]}</th><td>${r[1]}</td></tr>`).join('');
+const nm=d=>`${d[0]}, ${d[1].replace(', в основном звуки и картинки','').replace('1 файл, ','')}`;
+const tb=(t,ks,ix,fmt)=>`<table><thead><tr><th style="width:41%">${t}</th>${ks.map(k=>`<th>${N[k]}</th>`).join('')}</tr></thead><tbody>${D.map(d=>{const v=d[ix],o=ix==3||ix==5?1:0,m=Math.min(...v.slice(o).map(x=>+fmt(x,d).replace(/[^\d,]/g,'').replace(',','.')));return `<tr><td>${nm(d)}</td>${v.map((x,i)=>{const s=fmt(x,d);return `<td class="${i>=o&&+s.replace(/[^\d,]/g,'').replace(',','.')==m?'m':''}">${s}</td>`}).join('')}</tr>`}).join('')}</tbody></table>`;
+const A=['raw','fs','bm','vn','zl'],B=A.slice(1);
+$('#tables').innerHTML=tb('Место на диске',A,3,(x,d)=>d[2]=='ГБ'?f(x,2)+' ГБ':Math.round(x)+' МБ')+tb('Сжатие, секунды',B,4,x=>x>=5?f(x,0):f(x,2))+tb('Чтение с диска, секунды',A,5,x=>f(x,2));
+}
+</script>
+</body>
+</html>

@@ -82,7 +82,7 @@ struct Analysis {
 /// перечитать через ядро и сверить хэш → убрать копию.
 public final class Compressor: @unchecked Sendable {
     public struct Options: Sendable {
-        public var algorithm: Algorithm = .lzfse
+        public var algorithm: Algorithm = .lzbitmap
         public var dryRun = false
         public var allowShared = false
         public var verify = true

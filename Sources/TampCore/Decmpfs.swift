@@ -3,22 +3,33 @@ import Darwin
 import Foundation
 
 /// Алгоритм сжатия файла. Номера типов decmpfs проверены на macOS 27.3:
-/// LZFSE 11 (внутри атрибута) / 12 (resource fork), LZVN 7 / 8.
-/// LZVN в libcompression не объявлен, но доступен под номером 0x900 и даёт «сырой» поток, который ждёт ядро.
+/// LZBITMAP 13 (внутри атрибута) / 14 (resource fork), LZFSE 11 / 12.
+/// Файлы, сжатые раньше или не Tamp (zlib 3 / 4, LZVN 7 / 8), остаются как есть: их читает ядро.
 public enum Algorithm: String, Codable, CaseIterable, Sendable {
-    case lzfse, lzvn
+    case lzbitmap, lzfse
 
-    var inlineType: UInt32 { self == .lzfse ? 11 : 7 }
-    var forkType: UInt32 { self == .lzfse ? 12 : 8 }
-    var lib: compression_algorithm { self == .lzfse ? COMPRESSION_LZFSE : compression_algorithm(rawValue: 0x900) }
+    var inlineType: UInt32 { self == .lzfse ? 11 : 13 }
+    var forkType: UInt32 { self == .lzfse ? 12 : 14 }
+    var lib: compression_algorithm { self == .lzfse ? COMPRESSION_LZFSE : COMPRESSION_LZBITMAP }
 
-    public var title: String { self == .lzfse ? "LZFSE" : "LZVN" }
+    public var title: String { self == .lzfse ? "LZFSE" : "LZBITMAP" }
+
+    /// До 0.1.5 быстрым вариантом был LZVN; в настройках его место занял LZBITMAP.
+    public init(from d: Decoder) throws {
+        let c = try d.singleValueContainer()
+        let raw = try c.decode(String.self)
+        guard let v = raw == "lzvn" ? .lzbitmap : Algorithm(rawValue: raw) else {
+            throw DecodingError.dataCorruptedError(in: c, debugDescription: "неизвестный алгоритм \(raw)")
+        }
+        self = v
+    }
 }
 
 enum Decmpfs {
     static let blockSize = 65536
     static let magic: UInt32 = 0x636d_7066 // 'cmpf'
     static let maxInline = 3786            // данные, которые помещаются в сам атрибут
+    /// Несжимаемый блок кодек возвращает чуть больше исходного (LZBITMAP: +22 байта на 64 КиБ).
     static let dstCapacity = blockSize + 4096
     static let maxFork = UInt64(UInt32.max) // смещения в таблице и position у setxattr — 32 бита
 
@@ -54,8 +65,7 @@ final class Buffers {
     let scratch: UnsafeMutableRawPointer
 
     init() {
-        let n = max(compression_encode_scratch_buffer_size(COMPRESSION_LZFSE),
-                    compression_encode_scratch_buffer_size(Algorithm.lzvn.lib))
+        let n = Algorithm.allCases.map { compression_encode_scratch_buffer_size($0.lib) }.max() ?? 0
         scratch = UnsafeMutableRawPointer.allocate(byteCount: max(n, 1), alignment: 16)
     }
 
@@ -64,15 +74,9 @@ final class Buffers {
     }
 
     /// Сжимает `count` байт из `src` в `dst`. Возвращает размер или 0 при ошибке.
+    /// Несжимаемый блок хранится так, как его вернул кодек: ядро читает его без особой пометки.
     func encode(_ count: Int, _ algo: Algorithm) -> Int {
-        let n = compression_encode_buffer(dst, Decmpfs.dstCapacity, src, count, scratch, algo.lib)
-        if algo == .lzvn, n == 0 || n >= count {
-            // Несжимаемый блок LZVN: байт 0x06 и сами данные, так его понимает ядро.
-            dst[0] = 0x06
-            memcpy(dst + 1, src, count)
-            return count + 1
-        }
-        return n
+        compression_encode_buffer(dst, Decmpfs.dstCapacity, src, count, scratch, algo.lib)
     }
 }
 

@@ -183,7 +183,7 @@ struct FolderView: View {
                     .labelsHidden().fixedSize()
                 }
                 Divider()
-                FormRow(title: "Алгоритм", note: "LZVN читается быстрее, сжимает слабее") {
+                FormRow(title: "Алгоритм", note: "LZBITMAP читается быстрее, LZFSE сжимает сильнее") {
                     Picker("", selection: Binding(get: { f.config.algorithm }, set: { v in save { $0.algorithm = v } })) {
                         ForEach(Algorithm.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
@@ -264,7 +264,7 @@ struct FolderView: View {
                 }
             }
             .box()
-            Label("Сжатые файлы читаются с диска медленнее: 1–1,3 ГБ/с вместо 10–14. Для кода и данных незаметно, для игр с большими архивами — заметно.", systemImage: "info.circle")
+            Label("Файлы в \(f.config.algorithm.title) читаются с диска медленнее: \(f.config.algorithm == .lzfse ? "1–1,3" : "3,5–4") ГБ/с вместо 10–14. Для кода и данных незаметно, для игр с большими архивами — заметно.", systemImage: "info.circle")
                 .font(.callout)
                 .foregroundStyle(Color(hex: 0xa9d1ff))
                 .padding(.horizontal, 14).padding(.vertical, 12)

@@ -15,6 +15,7 @@ compressed() { (( 0x$(stat -f %Xf "$1") & 0x20 )); }
 sum() { shasum -a 256 "$1" | cut -c1-64; }
 xa() { xattr -l "$1" 2>/dev/null; }
 info() { "$BIN" info "$1"; }
+ctype() { "$BIN" info "$1" | sed -nE 's/.*: сжат [^ ]+ \(([0-9]+)\).*/\1/p'; }   # тип decmpfs: 11/12 LZFSE, 13/14 LZBITMAP
 cloneid() { "$BIN" info "$1" | sed -E 's/.*clone ([0-9]+)×([0-9]+).*/\1 \2/'; }
 waitfor() {  # waitfor <секунд> <условие>
   local t=0
@@ -35,7 +36,8 @@ trap cleanup EXIT
 [[ -x $BIN ]] || { print "нет $BIN: swift build -c release"; exit 1; }
 chflags -R nouchg "$ROOT" 2>/dev/null; chmod -R u+w "$ROOT" 2>/dev/null; rm -rf "$ROOT"
 D=$ROOT/data
-mkdir -p $ROOT/home $D/sub $D/ro $ROOT/outside
+D2=$ROOT/data-old
+mkdir -p $ROOT/home $D/sub $D/ro $ROOT/outside $D2
 
 print "== подготовка $D"
 gen $D/a.txt 50000
@@ -54,23 +56,35 @@ xattr -w com.apple.quarantine "0081;6765a1b2;Chrome;AAAAAAAA-1111-2222-3333-4444
 gen $D/part1.txt 30000 8; cp -c $D/part1.txt $ROOT/outside/part2.txt
 gen $D/.DS_Store 3000 9
 mkdir -p $D/src/bin/Debug; gen $D/src/bin/Debug/app.json 20000 10; gen $D/store.db 20000 11
+gen $D/tiny.txt 60 12
+# Несжимаемые блоки внутри файла: 128 КиБ случайных данных, текст, 1000 случайных байт.
+{ head -c 131072 /dev/urandom; cat $D/sub/b.json; head -c 1000 /dev/urandom; } > $D/mixed.bin
+# Сжатый раньше LZFSE файл: смена алгоритма по умолчанию не должна его пересжать.
+gen $D/was-lzfse.txt 40000 13; "$BIN" compress --lzfse $D/was-lzfse.txt
+# Вторая папка — из старых настроек, без ключа algorithm: остаётся на LZFSE.
+gen $D2/new.txt 40000 14; gen $D2/tiny.txt 60 15
 
 sleep 600 < $D/open.txt & OPEN_PID=$!
 python3 -I -c "import mmap,time,sys; f=open(sys.argv[1],'rb'); m=mmap.mmap(f.fileno(),0,prot=mmap.PROT_READ); f.close(); time.sleep(600)" $D/mapped.txt & MAP_PID=$!
 sleep 0.5
 
 typeset -A H X I M
-for f in a.txt sub/b.json ro/c.txt fam1.txt fam2.txt sub/fam3.txt open.txt mapped.txt part1.txt; do
+for f in a.txt sub/b.json ro/c.txt fam1.txt fam2.txt sub/fam3.txt open.txt mapped.txt part1.txt tiny.txt mixed.bin was-lzfse.txt; do
   H[$f]=$(sum $D/$f); X[$f]=$(xa $D/$f); I[$f]=$(stat -f %i $D/$f); M[$f]=$(stat -f %Fm $D/$f)
 done
+WAS_CTIME=$(stat -f %Fc $D/was-lzfse.txt)
 FAMDISK_BEFORE=$(du -k -c $D/fam1.txt | tail -1 | cut -f1)
 # Файлы должны «отлежаться» SETTLE секунд, прежде чем служба их тронет.
 sleep $SETTLE
 
 "$BIN" add $D --home $ROOT/home --settle $SETTLE --rescan 0 --enable --ignore-battery --ignore-games
+"$BIN" add $D2 --home $ROOT/home --settle $SETTLE --rescan 0 --enable
+check 'grep -q "\"algorithm\" : \"lzbitmap\"" $ROOT/home/config.json' "новая папка в настройках — lzbitmap"
+# Старые настройки: у первой папки lzvn (перейдёт на LZBITMAP), у второй алгоритма нет (останется LZFSE).
+python3 -I -c "import json,sys; p=sys.argv[1]; c=json.load(open(p)); c['folders'][0]['algorithm']='lzvn'; del c['folders'][1]['algorithm']; json.dump(c,open(p,'w'))" $ROOT/home/config.json
 "$BIN" daemon --home $ROOT/home > $ROOT/daemon.log 2>&1 & DPID=$!
 print "== служба запущена (pid $DPID), ждём первый обход"
-waitfor 120 "grep -q 'обход $D:' $ROOT/daemon.log" || bad "первый обход не закончился за 120 с"
+waitfor 120 "grep -q 'обход $D:' $ROOT/daemon.log && grep -q 'обход $D2:' $ROOT/daemon.log" || bad "первый обход не закончился за 120 с"
 sleep 2
 
 print "== после первого обхода"
@@ -80,6 +94,11 @@ check '[[ $(stat -f %l $D/a.txt) == 2 ]]' "a.txt жёсткая ссылка ц�
 check '[[ "$(xa $D/a.txt)" == "${X[a.txt]}" ]]' "a.txt xattrs (quarantine) без изменений"
 check '[[ $(stat -f %Fm $D/a.txt) == ${M[a.txt]} ]]' "a.txt mtime без изменений"
 check '[[ $(sum $D/a.txt) == ${H[a.txt]} ]]' "a.txt содержимое"
+check '[[ $(ctype $D/a.txt) == 14 ]]' "a.txt сжат LZBITMAP (тип 14), хотя в старых настройках было lzvn"
+check '[[ $(ctype $D/tiny.txt) == 13 && $(sum $D/tiny.txt) == ${H[tiny.txt]} ]]' "tiny.txt внутри атрибута (тип 13), содержимое"
+check '[[ $(ctype $D/mixed.bin) == 14 && $(sum $D/mixed.bin) == ${H[mixed.bin]} ]]' "mixed.bin с несжимаемыми блоками, содержимое"
+check '[[ $(ctype $D/was-lzfse.txt) == 12 && $(stat -f %Fc $D/was-lzfse.txt) == $WAS_CTIME ]]' "was-lzfse.txt остался LZFSE, файл не тронут"
+check '[[ $(ctype $D2/new.txt) == 12 && $(ctype $D2/tiny.txt) == 11 ]]' "папка без алгоритма в настройках сжата LZFSE (типы 12 и 11)"
 check "compressed $D/sub/b.json" "sub/b.json сжат"
 check "compressed $D/ro/c.txt" "ro/c.txt (только чтение) сжат"
 check '[[ $(stat -f %Lp $D/ro/c.txt) == 444 && $(stat -f %Lp $D/ro) == 555 ]]' "права ro/c.txt и папки ro вернулись"

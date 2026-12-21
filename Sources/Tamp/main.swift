@@ -78,11 +78,17 @@ case "selftest":
     exit(ok ? 0 : 1)
 
 case "compress", "estimate":
+    var o = Compressor.Options()
+    for flag in args.dropFirst() where flag.hasPrefix("--") {
+        guard let a = Algorithm(rawValue: String(flag.dropFirst(2))) else {
+            print("неизвестный флаг \(flag); алгоритм: --lzbitmap (по умолчанию) или --lzfse")
+            exit(2)
+        }
+        o.algorithm = a
+    }
     let home = URL(fileURLWithPath: tempBase())
     let comp = Compressor(journal: Journal(home: home), openFiles: OpenFilesCache())
-    var o = Compressor.Options()
     o.dryRun = args.first == "estimate"
-    if args.contains("--lzvn") { o.algorithm = .lzvn }
     for p in args.dropFirst() where !p.hasPrefix("--") { print("\(p): \(describe(comp.compress(p, o)))") }
     try? FileManager.default.removeItem(at: home)
 
@@ -100,7 +106,8 @@ case "info":
     for p in args.dropFirst() {
         guard let st = Sys.lstat(p) else { print("\(p): нет"); continue }
         let ci = Sys.cloneInfo(p)
-        print("\(p): \(Sys.isCompressed(st) ? "сжат" : "не сжат") size \(st.st_size) disk \(Sys.physical(st)) ino \(st.st_ino) "
+        let how = Sys.compressionType(path: p).map { "сжат \(Sys.compressionName($0)) (\($0))" }
+        print("\(p): \(how ?? (Sys.isCompressed(st) ? "сжат" : "не сжат")) size \(st.st_size) disk \(Sys.physical(st)) ino \(st.st_ino) "
               + "clone \(ci?.id ?? 0)×\(ci?.refcnt ?? 0) private \(ci?.privateSize ?? 0) xattrs \(Sys.xattrNames(path: p))")
     }
 
@@ -152,10 +159,10 @@ case "help", "--help", "-h":
       Tamp add PATH [--home DIR] [--settle S] [--rescan S] [--enable]
       Tamp status [--home DIR]
       Tamp selftest [-v]         проверка движка на временной папке
-      Tamp estimate|compress [--lzvn] FILE…   оценить или сжать файлы
+      Tamp estimate|compress [--lzbitmap|--lzfse] FILE…   оценить или сжать файлы
       Tamp family FILE…          сжать семью клонов
       Tamp decompress FILE…      распаковать
-      Tamp info FILE…            сжат ли, clone id, xattrs
+      Tamp info FILE…            сжат ли и чем, clone id, xattrs
       Tamp openfiles | games     открытые файлы; идёт ли игра Windows
       Tamp login on|off|status   запуск при входе в систему
     """)
