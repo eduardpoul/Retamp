@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Tamp — меню в строке меню</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.mi{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;height:24px;padding:0 10px;border:0;border-radius:6px;background:none;color:#f5f5f7;font:inherit;font-size:13px;text-align:left;cursor:default}
+.mi:hover,.mi:focus-visible{background:#0a84ff;outline:none;color:#fff}
+.mi:hover .k,.mi:focus-visible .k{color:rgba(255,255,255,.85)}
+.mi svg{flex:none}
+.k{margin-left:auto;color:rgba(235,235,245,.6);font-size:13px}
+.sep{height:1px;background:rgba(255,255,255,.12);margin:5px 10px}
+</style>
+</helmet>
+<div style="position: relative; width: 480px; height: 450px; overflow: hidden; background: linear-gradient(160deg, #1c2a3a 0%, #2b1f3d 55%, #14161c 100%); color: #f5f5f7; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif">
+  <div aria-hidden="true" style="height: 24px; display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 0 12px; background: rgba(20,20,24,.5); backdrop-filter: blur(20px); font-size: 13px; font-weight: 500; color: rgba(255,255,255,.92)">
+    <span style="display: grid; place-items: center; width: 28px; height: 20px; border-radius: 5px; background: rgba(255,255,255,.24)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v6M9 6l3 3 3-3M4 12h16M12 21v-6M9 18l3-3 3 3"/></svg></span>
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg>
+    <span>Вс 20 дек. 23:41</span>
+  </div>
+
+  <div role="menu" aria-label="Tamp" style="position: absolute; right: 64px; top: 29px; width: 300px; padding: 5px; box-sizing: border-box; border-radius: 12px; background: rgba(40,40,46,.7); backdrop-filter: blur(40px) saturate(1.8); -webkit-backdrop-filter: blur(40px) saturate(1.8); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 18px 44px rgba(0,0,0,.5)">
+    <div style="padding: 7px 10px 8px">
+      <div style="display: flex; align-items: baseline; font-size: 13px"><span style="color: rgba(235,235,245,.75)">Сэкономлено</span><b style="margin-left: auto; font-size: 15px; font-weight: 600">38,8 ГБ</b></div>
+      <div style="display: flex; align-items: baseline; font-size: 12px; margin-top: 6px; color: rgba(235,235,245,.75)"><span>Сжимает снова · Datasets/events</span><span style="margin-left: auto">2 из 3</span></div>
+      <div role="progressbar" aria-valuenow="66" aria-valuemin="0" aria-valuemax="100" aria-label="Прогресс" style="height: 4px; border-radius: 99px; background: rgba(120,120,128,.4); margin-top: 6px"><div style="width: 66%; height: 100%; border-radius: 99px; background: #0a84ff"></div></div>
+    </div>
+    <div class="sep"></div>
+    <button class="mi" type="button" role="menuitem" style="background: #0a84ff; color: #fff"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>Проверить сейчас<span class="k" style="color: rgba(255,255,255,.85)">⌘R</span></button>
+    <button class="mi" type="button" role="menuitem" aria-haspopup="menu"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>Пауза<span class="k">›</span></button>
+    <div class="sep"></div>
+    <div style="padding: 3px 10px 2px; font-size: 11px; font-weight: 600; color: rgba(235,235,245,.6)">Папки</div>
+    <button class="mi" type="button" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#63e6e2" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Datasets/events<span class="k">−21,8 ГБ</span></button>
+    <button class="mi" type="button" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7d7aff" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>graphics-layers/libs<span class="k">−2,8 ГБ</span></button>
+    <button class="mi" type="button" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#da8fff" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Planet1 · Dev<span class="k">−14,2 ГБ</span></button>
+    <button class="mi" type="button" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgba(235,235,245,.6)" stroke-width="2" stroke-dasharray="3 2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>~/Dev — оценить…<span class="k" style="color: #ff9f0a">новая</span></button>
+    <button class="mi" type="button" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Добавить папку…</button>
+    <div class="sep"></div>
+    <button class="mi" type="button" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/></svg>Открыть Tamp</button>
+    <button class="mi" type="button" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Настройки…<span class="k">⌘,</span></button>
+    <div class="sep"></div>
+    <button class="mi" type="button" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v9M6.3 7a8 8 0 1 0 11.4 0"/></svg>Выйти из Tamp<span class="k">⌘Q</span></button>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":480,"height":450}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

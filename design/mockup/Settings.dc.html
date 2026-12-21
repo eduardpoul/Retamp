@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Tamp — настройки</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.fr{display:flex;align-items:center;gap:12px;min-height:46px;padding:8px 16px;box-sizing:border-box}
+.fr+.fr{border-top:1px solid rgba(255,255,255,.09)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;width:84px;padding:6px 0;border:0;border-radius:8px;background:none;color:rgba(235,235,245,.75);font:inherit;font-size:12px;font-weight:500;cursor:pointer}
+.tab:focus-visible{outline:3px solid rgba(10,132,255,.9)}
+.pop{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 12px;border:0;border-radius:7px;background:rgba(255,255,255,.12);color:#f5f5f7;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.pop:focus-visible{outline:3px solid rgba(10,132,255,.9);outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 760px; height: 640px; box-sizing: border-box; overflow: hidden; border-radius: 16px; background: #1c1c20; border: 1px solid rgba(255,255,255,.1); color: #f5f5f7; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif">
+  <div style="position: relative; height: 92px; background: rgba(44,44,50,.9); border-bottom: 1px solid rgba(255,255,255,.08)">
+    <div aria-hidden="true" style="position: absolute; left: 16px; top: 14px; display: flex; gap: 8px"><i style="width: 12px; height: 12px; border-radius: 50%; background: #ff5f57"></i><i style="width: 12px; height: 12px; border-radius: 50%; background: rgba(235,235,245,.22)"></i><i style="width: 12px; height: 12px; border-radius: 50%; background: rgba(235,235,245,.22)"></i></div>
+    <div style="position: absolute; left: 0; right: 0; top: 10px; text-align: center; font-size: 13px; font-weight: 600">Основные</div>
+    <div role="tablist" aria-label="Разделы настроек" style="position: absolute; left: 0; right: 0; bottom: 6px; display: flex; justify-content: center; gap: 4px">
+      <button class="tab" type="button" role="tab" aria-selected="true" style="background: rgba(255,255,255,.12); color: #0a84ff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Основные</button>
+      <button class="tab" type="button" role="tab" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>Нагрузка</button>
+      <button class="tab" type="button" role="tab" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Доступ</button>
+    </div>
+  </div>
+
+  <div style="padding: 20px 28px; display: flex; flex-direction: column; gap: 18px">
+    <section aria-labelledby="g1">
+      <h2 id="g1" style="margin: 0 0 7px 4px; font-size: 13px; font-weight: 600; color: rgba(235,235,245,.6)">Запуск</h2>
+      <div style="border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.07)">
+        <div class="fr"><div style="flex: 1; font-size: 13px">Открывать при входе в систему</div><button type="button" role="switch" aria-checked="true" aria-label="Открывать при входе" style="border: 0; padding: 0; background: none; cursor: pointer"><span style="display: block; width: 32px; height: 19px; border-radius: 99px; background: #30d158; position: relative"><span style="position: absolute; top: 2px; left: 15px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3)"></span></span></button></div>
+        <div class="fr"><div style="flex: 1; font-size: 13px">Значок в строке меню<small style="display: block; color: rgba(235,235,245,.6); font-size: 11px; margin-top: 2px">без значка Tamp всё равно работает; окно открывается из Launchpad или Finder</small></div><button type="button" role="switch" aria-checked="true" aria-label="Значок в строке меню" style="border: 0; padding: 0; background: none; cursor: pointer"><span style="display: block; width: 32px; height: 19px; border-radius: 99px; background: #30d158; position: relative"><span style="position: absolute; top: 2px; left: 15px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3)"></span></span></button></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="g2">
+      <h2 id="g2" style="margin: 0 0 7px 4px; font-size: 13px; font-weight: 600; color: rgba(235,235,245,.6)">Когда работать</h2>
+      <div style="border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.07)">
+        <div class="fr"><div style="flex: 1; font-size: 13px">От батареи — ждать сети</div><button type="button" role="switch" aria-checked="true" aria-label="Ждать сети" style="border: 0; padding: 0; background: none; cursor: pointer"><span style="display: block; width: 32px; height: 19px; border-radius: 99px; background: #30d158; position: relative"><span style="position: absolute; top: 2px; left: 15px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3)"></span></span></button></div>
+        <div class="fr"><div style="flex: 1; font-size: 13px">Пока идёт игра из Flareorb — пауза</div><button type="button" role="switch" aria-checked="true" aria-label="Пауза во время игры" style="border: 0; padding: 0; background: none; cursor: pointer"><span style="display: block; width: 32px; height: 19px; border-radius: 99px; background: #30d158; position: relative"><span style="position: absolute; top: 2px; left: 15px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3)"></span></span></button></div>
+        <div class="fr"><div style="flex: 1; font-size: 13px">Сжимать одновременно<small style="display: block; color: rgba(235,235,245,.6); font-size: 11px; margin-top: 2px">файлов сразу, на энергоэффективных ядрах</small></div><button class="pop" type="button">2 <svg width="10" height="14" viewBox="0 0 10 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3"/></svg></button></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="g3">
+      <h2 id="g3" style="margin: 0 0 7px 4px; font-size: 13px; font-weight: 600; color: rgba(235,235,245,.6)">Память</h2>
+      <div style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: rgba(10,132,255,.14); color: #a9d1ff; font-size: 13px; line-height: 1.45"><svg style="flex: none; margin-top: 1px" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Когда окно закрыто, Tamp держит в памяти только наблюдение за папками. Списки файлов, причины пропуска и журнал лежат на диске; файлы сжимаются потоком, кусками по 64 КБ.</div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":640}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

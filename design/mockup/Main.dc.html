@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Tamp — обзор</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#111114}
+a{color:inherit;text-decoration:none}
+.glass{background:rgba(58,58,64,.42);backdrop-filter:blur(30px) saturate(1.6);-webkit-backdrop-filter:blur(30px) saturate(1.6);border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.si{display:flex;align-items:center;gap:9px;padding:6px 10px;border-radius:8px;font-size:13px;font-weight:500;color:rgba(245,245,247,.9)}
+.si:hover,.si:focus-visible{background:rgba(255,255,255,.08);outline:none}
+.card{display:block;flex:none;width:272px;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.card:hover,.card:focus-visible{transform:scale(1.05) translateY(-3px);outline:none}
+.card:hover .art,.card:focus-visible .art{box-shadow:0 18px 36px rgba(0,0,0,.6),0 0 0 3px rgba(10,132,255,.0)}
+.card:focus-visible .art{box-shadow:0 0 0 3px #0a84ff,0 18px 36px rgba(0,0,0,.6)}
+.pill:hover{filter:brightness(1.08)} .pill:focus-visible{outline:3px solid rgba(10,132,255,.9);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.card{transition:none}.card:hover,.card:focus-visible{transform:none}}
+</style>
+</helmet>
+<div style="position: relative; min-height: 820px; background: #111114; color: #f5f5f7; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; overflow: hidden">
+  <div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none; background: radial-gradient(55% 45% at 72% -5%, rgba(64,200,190,.26), rgba(17,17,20,0) 70%), radial-gradient(45% 35% at 35% 0%, rgba(10,132,255,.18), rgba(17,17,20,0) 70%)"></div>
+  <div style="position: relative; display: flex; flex-wrap: wrap; padding: 10px; gap: 0">
+
+    <nav class="glass" aria-label="Разделы" style="width: 232px; flex: 1 1 232px; max-width: 232px; min-width: 200px; border-radius: 20px; padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; min-height: 780px">
+      <div style="display: flex; align-items: center; gap: 8px; padding: 2px 4px 18px 8px"><i style="width: 12px; height: 12px; border-radius: 50%; background: #ff5f57"></i><i style="width: 12px; height: 12px; border-radius: 50%; background: #febc2e"></i><i style="width: 12px; height: 12px; border-radius: 50%; background: #28c840"></i><button type="button" aria-label="Скрыть боковую панель" style="margin-left: auto; width: 28px; height: 24px; border: 0; border-radius: 6px; background: none; color: rgba(235,235,245,.75); display: grid; place-items: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button></div>
+      <a class="si" href="Main.dc.html" aria-current="page" style="background: rgba(255,255,255,.13); color: #fff">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Обзор</a>
+      <a class="si" href="#log"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Журнал</a>
+      <div style="display: flex; align-items: center; font-size: 11px; font-weight: 600; color: rgba(235,235,245,.6); padding: 16px 6px 6px 10px">Папки<a href="Estimate.dc.html" aria-label="Добавить папку" style="margin-left: auto; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; color: rgba(235,235,245,.75)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a></div>
+      <a class="si" href="Folder.dc.html"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#63e6e2" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Datasets/events<span style="margin-left: auto; color: rgba(235,235,245,.6); font-size: 12px">21,8</span></a>
+      <a class="si" href="Folder.dc.html"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7d7aff" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>libs<span style="margin-left: auto; color: rgba(235,235,245,.6); font-size: 12px">2,8</span></a>
+      <a class="si" href="Folder.dc.html"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#da8fff" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Planet1 · Dev<span style="margin-left: auto; color: rgba(235,235,245,.6); font-size: 12px">14,2</span></a>
+      <a class="si" href="Estimate.dc.html"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="rgba(235,235,245,.6)" stroke-width="2" stroke-linejoin="round" aria-hidden="true" stroke-dasharray="3 2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>~/Dev<span style="margin-left: auto; color: #ff9f0a; font-size: 11px; font-weight: 600">новая</span></a>
+    </nav>
+
+    <main style="flex: 999 1 560px; min-width: 0; padding: 0 28px 32px 24px; box-sizing: border-box">
+      <header style="display: flex; align-items: center; gap: 12px; min-height: 58px; flex-wrap: wrap">
+        <div><h1 style="margin: 0; font-size: 22px; font-weight: 700; line-height: 1.15">Обзор</h1><div style="font-size: 11px; color: rgba(235,235,245,.6)">Следит за 3 папками · от сети</div></div>
+        <div style="flex: 1"></div>
+        <div class="glass" role="toolbar" aria-label="Действия" style="display: flex; align-items: center; height: 36px; padding: 0 4px; border-radius: 99px">
+          <button type="button" aria-label="Проверить сейчас" title="Проверить сейчас (⌘R)" style="width: 36px; height: 30px; border: 0; border-radius: 99px; background: none; color: #f5f5f7; display: grid; place-items: center; cursor: pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg></button>
+          <button type="button" aria-label="Пауза" title="Пауза" style="width: 36px; height: 30px; border: 0; border-radius: 99px; background: none; color: #f5f5f7; display: grid; place-items: center; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+          <a href="Estimate.dc.html" aria-label="Добавить папку" title="Добавить папку (⌘O)" style="width: 36px; height: 30px; border-radius: 99px; color: #f5f5f7; display: grid; place-items: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+        </div>
+      </header>
+
+      <section aria-label="Итог" style="position: relative; border-radius: 22px; padding: 30px 32px; background: rgba(40,40,46,.72); border: 1px solid rgba(255,255,255,.08); box-shadow: 0 20px 48px rgba(0,0,0,.45); display: flex; flex-wrap: wrap; gap: 28px; align-items: center">
+        <div style="flex: 1 1 320px; min-width: 0">
+          <div style="font-size: 13px; font-weight: 600; color: rgba(235,235,245,.6)">Сэкономлено на дисках</div>
+          <div style="font-size: 64px; font-weight: 700; letter-spacing: -.03em; line-height: 1.05; margin-top: 6px; font-variant-numeric: tabular-nums">38,8 <span style="font-size: 32px; font-weight: 600; color: rgba(235,235,245,.6)">ГБ</span></div>
+          <p style="margin: 10px 0 0; font-size: 13px; color: rgba(235,235,245,.75); line-height: 1.45">3 папки · 193 тыс. файлов сжато · Macintosh HD и Planet1.<br>Изменённые файлы сжимаются снова через 10 минут покоя.</p>
+        </div>
+        <figure style="margin: 0; flex: 0 1 360px" aria-label="Сэкономлено по папкам, один квадрат — 1 ГБ">
+          <div aria-hidden="true" style="display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 5px">
+            <sc-for list="{{cells}}" as="c" hint-placeholder-count="39"><i style="aspect-ratio: 1; border-radius: 5px; background: {{c.color}}"></i></sc-for>
+          </div>
+          <figcaption style="display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 14px; font-size: 12px; color: rgba(235,235,245,.75)">
+            <span><i style="display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: #63e6e2; margin-right: 6px"></i>Datasets/events 21,8</span>
+            <span><i style="display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: #7d7aff; margin-right: 6px"></i>libs 2,8</span>
+            <span><i style="display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: #da8fff; margin-right: 6px"></i>Planet1 · Dev 14,2</span>
+            <span style="color: rgba(235,235,245,.6)">1 квадрат = 1 ГБ</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <h2 style="margin: 30px 0 12px; font-size: 17px; font-weight: 700">Папки</h2>
+      <div style="display: flex; gap: 18px; overflow-x: auto; padding: 10px 14px 18px; margin: -10px -14px 0">
+        <sc-for list="{{folders}}" as="f" hint-placeholder-count="4">
+          <a class="card" href="{{f.href}}">
+            <div class="art" style="position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: {{f.bg}}; box-shadow: 0 8px 20px rgba(0,0,0,.35); border: {{f.border}}">
+              <svg style="position: absolute; left: 16px; top: 14px" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+              <span style="position: absolute; right: 12px; top: 12px; padding: 3px 9px; border-radius: 99px; background: rgba(0,0,0,.45); font-size: 11.5px; font-weight: 600; color: {{f.stateColor}}">{{f.state}}</span>
+              <div style="position: absolute; left: 16px; bottom: 12px; right: 16px">
+                <div style="font-size: 30px; font-weight: 700; letter-spacing: -.02em">{{f.big}}</div>
+                <div style="font-size: 12px; color: rgba(255,255,255,.78)">{{f.under}}</div>
+              </div>
+            </div>
+            <div style="padding: 9px 2px 0; font-size: 13px; font-weight: 600">{{f.name}}</div>
+            <div style="padding: 1px 2px 0; font-size: 11px; color: rgba(235,235,245,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{f.path}}</div>
+          </a>
+        </sc-for>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-top: 18px">
+        <section aria-labelledby="now">
+          <h2 id="now" style="margin: 0 0 10px; font-size: 17px; font-weight: 700">Сейчас</h2>
+          <div style="border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.07); padding: 16px 18px">
+            <div style="display: flex; align-items: baseline; gap: 10px; font-size: 13px"><b style="font-weight: 600">Сжимает снова · Datasets/events</b><span style="margin-left: auto; color: rgba(235,235,245,.6); font-size: 13px">2 из 3</span></div>
+            <div style="font-size: 13px; color: rgba(235,235,245,.6); margin-top: 3px">Файлы, изменённые больше 10 минут назад</div>
+            <div role="progressbar" aria-valuenow="66" aria-valuemin="0" aria-valuemax="100" aria-label="Прогресс" style="height: 6px; border-radius: 99px; background: rgba(120,120,128,.36); margin-top: 12px"><div style="width: 66%; height: 100%; border-radius: 99px; background: #0a84ff"></div></div>
+            <div style="display: flex; gap: 8px; margin-top: 14px; font-size: 13px; color: rgba(235,235,245,.75)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Полный обход Planet1 · Dev — в воскресенье, 03:00</div>
+          </div>
+        </section>
+        <section id="log" aria-labelledby="recent">
+          <h2 id="recent" style="margin: 0 0 10px; font-size: 17px; font-weight: 700">Недавно</h2>
+          <ul style="list-style: none; margin: 0; padding: 0; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.07)">
+            <sc-for list="{{events}}" as="e" hint-placeholder-count="4">
+              <li style="display: flex; gap: 12px; align-items: center; padding: 9px 16px; border-top: {{e.sep}}; font-size: 13px">
+                <span style="width: 42px; flex: none; color: rgba(235,235,245,.6); font-variant-numeric: tabular-nums">{{e.time}}</span>
+                <span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{e.text}}</span>
+                <span style="flex: none; font-size: 12.5px; font-weight: 600; color: {{e.color}}">{{e.tag}}</span>
+              </li>
+            </sc-for>
+          </ul>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":820}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const cells = [];
+    for (let i = 0; i < 22; i++) cells.push({ color: '#63e6e2' });
+    for (let i = 0; i < 3; i++) cells.push({ color: '#7d7aff' });
+    for (let i = 0; i < 14; i++) cells.push({ color: '#da8fff' });
+    const folders = [
+      { name: 'Datasets/events', path: '~/Dev/Datasets/events', big: '−21,8 ГБ', under: 'jsonl 20 → 7,8 ГБ', state: 'Следит', stateColor: '#30d158', href: 'Folder.dc.html', border: '0', bg: 'linear-gradient(135deg, #1d5a58, #143436)' },
+      { name: 'graphics-layers/libs', path: '~/Dev/Repos/Games/graphics-layers/libs', big: '−2,8 ГБ', under: 'исходники и сборки слоёв', state: 'Следит', stateColor: '#30d158', href: 'Folder.dc.html', border: '0', bg: 'linear-gradient(135deg, #2c2a72, #1c1c40)' },
+      { name: 'Planet1 · Dev', path: '/Volumes/Planet1/Dev', big: '−14,2 ГБ', under: '50,1 → 35,9 ГБ · 3 154 файла', state: 'Следит', stateColor: '#30d158', href: 'Folder.dc.html', border: '0', bg: 'linear-gradient(135deg, #5a2a70, #2c1f3c)' },
+      { name: '~/Dev', path: '/Users/eduardpoul/Dev', big: '≈ −42 ГБ', under: 'оценка: 95 → 53 ГБ', state: 'Новая', stateColor: '#ff9f0a', href: 'Estimate.dc.html', border: '1.5px dashed rgba(235,235,245,.35)', bg: 'linear-gradient(135deg, #2c2c32, #1d1d22)' }
+    ];
+    const ev = [
+      { time: '12:41', text: 'Datasets/events · events-2026-12.jsonl сжат снова', tag: '−780 МБ', color: '#30d158' },
+      { time: '12:30', text: 'libs · .DS_Store распаковывает Finder — пауза до завтра', tag: 'пауза', color: '#ff9f0a' },
+      { time: '12:02', text: 'Datasets/events · 3 файла открыты в Xcode — позже', tag: 'отложено', color: 'rgba(235,235,245,.6)' },
+      { time: '03:00', text: 'Planet1 · Dev · полный обход, 3 154 файла', tag: 'без изменений', color: 'rgba(235,235,245,.6)' }
+    ];
+    const events = ev.map((e, i) => ({ ...e, sep: i ? '1px solid rgba(255,255,255,.09)' : '0' }));
+    return { cells, folders, events };
+  }
+}
+</script>
+</body>
+</html>
