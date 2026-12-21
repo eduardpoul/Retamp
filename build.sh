@@ -7,7 +7,7 @@ set -e
 cd "${0:A:h}"
 swift build -c release 2>&1 | grep -E "error|warning: |Build complete" || true
 BIN=.build/release/Retamp
-[[ -x $BIN ]] || { echo "сборка не удалась"; exit 1; }
+[[ -x $BIN ]] || { echo "build failed"; exit 1; }
 APP="build/Retamp.app"
 # Версия: в VERSION — последняя установленная. Каждая установка — следующая (+0.0.1), первая — 0.1.0.
 LAST=$(cat VERSION 2>/dev/null || true)
@@ -34,7 +34,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$VER</string>
 <key>CFBundleVersion</key><string>$VER</string>
-<key>CFBundleDevelopmentRegion</key><string>ru</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleLocalizations</key><array><string>en</string><string>ru</string></array>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
 <!-- Без значка в Dock: он появляется, только пока открыто окно (NSApp.setActivationPolicy). -->
@@ -44,8 +45,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 codesign -f -s - "$APP" 2>/dev/null
-"$APP/Contents/MacOS/Retamp" selftest || { echo "самопроверка не прошла"; exit 1; }
-echo "собрано: $APP ($VER)"
+"$APP/Contents/MacOS/Retamp" selftest || { echo "self-test failed"; exit 1; }
+echo "built: $APP ($VER)"
 case "$1" in
   run) open "$APP" ;;
   install)
@@ -54,7 +55,7 @@ case "$1" in
     # Tamp — имя программы до 0.1.7 включительно: её тоже останавливаем, настройки Retamp заберёт сам при запуске.
     for P in Retamp Tamp; do
       if pkill -x $P 2>/dev/null; then for i in {1..30}; do pgrep -x $P >/dev/null || break; sleep 1; done; fi
-      if pgrep -x $P >/dev/null; then echo "$P не остановился, установка отменена"; exit 1; fi
+      if pgrep -x $P >/dev/null; then echo "$P did not stop, installation cancelled"; exit 1; fi
     done
     OLD=/Applications/Tamp.app; LOGIN=
     if [[ -d $OLD && "$($OLD/Contents/MacOS/Tamp login status)" == *": включён"* ]]; then
@@ -68,12 +69,12 @@ case "$1" in
     if [[ -d $OLD ]]; then
       $LSR -u $OLD 2>/dev/null || true
       mv $OLD "$HOME/.Trash/Tamp $(date +%Y-%m-%d\ %H.%M.%S).app"
-      echo "старый Tamp.app — в Корзине"
+      echo "the old Tamp.app is in the Trash"
       if [[ -n $LOGIN ]]; then /Applications/Retamp.app/Contents/MacOS/Retamp login on || true; fi
     fi
     echo "$VER" > VERSION
     # `./build.sh install --menubar` — запустить без окна (тихая установка).
     if [[ "$2" == --menubar ]]; then open -g /Applications/Retamp.app --args --menubar; else open /Applications/Retamp.app; fi
-    echo "установлено: /Applications/Retamp.app ($VER)"
+    echo "installed: /Applications/Retamp.app ($VER)"
     ;;
 esac

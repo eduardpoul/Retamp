@@ -12,11 +12,18 @@ final class AppModel: ObservableObject {
     @Published var page: Page? = .overview
     @Published var estimateFor: UUID?
     @Published var recent: [LogLine] = []
+    /// Сменился — окно пересобирается целиком.
+    @Published var language = L10n.language
     private var lastRecent = Date.distantPast
 
     init(service: Service) {
         self.service = service
         snap = service.snapshot()
+        refreshRecent(force: true)
+    }
+
+    func languageChanged() {
+        language = L10n.language
         refreshRecent(force: true)
     }
 
@@ -50,11 +57,12 @@ final class AppModel: ObservableObject {
 
     var statusLine: String {
         let n = watchedCount
-        var parts = [n == 0 ? "Папок под наблюдением нет" : "Следит за \(n) \(Fmt.plural(n, "папкой", "папками", "папками"))"]
+        var parts = [n == 0 ? tr("No folders watched", "Папок под наблюдением нет")
+                     : tr("Watching \(Fmt.folders(n))", "Следит за \(n) \(Fmt.plural(n, "папкой", "папками", "папками"))")]
         switch snap.state {
-        case .paused(let why): parts.append("пауза: \(why)")
-        case .working: parts.append("работает")
-        case .idle: parts.append(Service.onBattery() ? "от батареи" : "от сети")
+        case .paused(let why): parts.append(tr("paused: \(why.text)", "пауза: \(why.text)"))
+        case .working: parts.append(tr("working", "работает"))
+        case .idle: parts.append(Service.onBattery() ? tr("on battery", "от батареи") : tr("on power adapter", "от сети"))
         }
         return parts.joined(separator: " · ")
     }
@@ -69,10 +77,10 @@ final class AppModel: ObservableObject {
 
         var title: String {
             switch self {
-            case .idle: "Проверить сейчас"
-            case .running: "Проверяет…"
-            case .waiting: "Ждёт конца паузы"
-            case .done: "Проверено"
+            case .idle: tr("Check Now", "Проверить сейчас")
+            case .running: tr("Checking…", "Проверяет…")
+            case .waiting: tr("Waiting for the pause to end", "Ждёт конца паузы")
+            case .done: tr("Checked", "Проверено")
             }
         }
 
@@ -136,13 +144,13 @@ final class AppModel: ObservableObject {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = "Оценить"
-        panel.message = "Выберите папку: Retamp сначала оценит её, ничего не записывая."
+        panel.prompt = tr("Estimate", "Оценить")
+        panel.message = tr("Choose a folder. Retamp will estimate it first, without writing anything.", "Выберите папку: Retamp сначала оценит её, ничего не записывая.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         guard Sys.fsType(url.path) == "apfs" else {
             let a = NSAlert()
-            a.messageText = "Папка не на APFS"
-            a.informativeText = "Прозрачное сжатие работает только на томах APFS."
+            a.messageText = tr("The folder is not on APFS", "Папка не на APFS")
+            a.informativeText = tr("Transparent compression works only on APFS volumes.", "Прозрачное сжатие работает только на томах APFS.")
             a.runModal()
             return
         }
@@ -161,10 +169,10 @@ final class AppModel: ObservableObject {
     func confirmDecompress(_ id: UUID) {
         guard let f = folder(id) else { return }
         let a = NSAlert()
-        a.messageText = "Распаковать «\(f.config.name)»?"
-        a.informativeText = "Все сжатые файлы папки будут записаны на диск без сжатия: займут на \(Fmt.bytes(f.state.stats.saved)) больше. Наблюдение выключится."
-        a.addButton(withTitle: "Распаковать")
-        a.addButton(withTitle: "Отмена")
+        a.messageText = tr("Decompress “\(f.config.name)”?", "Распаковать «\(f.config.name)»?")
+        a.informativeText = tr("All compressed files in the folder will be written back at full size and take \(Fmt.bytes(f.state.stats.saved)) more. Watching will stop.", "Все сжатые файлы папки будут записаны на диск без сжатия: займут на \(Fmt.bytes(f.state.stats.saved)) больше. Наблюдение выключится.")
+        a.addButton(withTitle: tr("Decompress", "Распаковать"))
+        a.addButton(withTitle: tr("Cancel", "Отмена"))
         a.buttons.first?.hasDestructiveAction = true
         if a.runModal() == .alertFirstButtonReturn { service.decompressFolder(id) }
     }
@@ -172,10 +180,10 @@ final class AppModel: ObservableObject {
     func confirmRemove(_ id: UUID) {
         guard let f = folder(id) else { return }
         let a = NSAlert()
-        a.messageText = "Убрать «\(f.config.name)» из Retamp?"
-        a.informativeText = "Сжатые файлы останутся сжатыми, но Retamp перестанет за ними следить."
-        a.addButton(withTitle: "Убрать")
-        a.addButton(withTitle: "Отмена")
+        a.messageText = tr("Remove “\(f.config.name)” from Retamp?", "Убрать «\(f.config.name)» из Retamp?")
+        a.informativeText = tr("Compressed files stay compressed, but Retamp will stop watching them.", "Сжатые файлы останутся сжатыми, но Retamp перестанет за ними следить.")
+        a.addButton(withTitle: tr("Remove", "Убрать"))
+        a.addButton(withTitle: tr("Cancel", "Отмена"))
         if a.runModal() == .alertFirstButtonReturn {
             service.removeFolder(id)
             page = .overview
@@ -185,8 +193,8 @@ final class AppModel: ObservableObject {
 
 /// Строка журнала для «Недавно» и страницы журнала.
 struct LogLine: Identifiable, Hashable {
-    private static func fmt(_ f: String) -> DateFormatter { let d = DateFormatter(); d.dateFormat = f; return d }
-    private static let parse = fmt("yyyy-MM-dd HH:mm:ss"), today = fmt("HH:mm"), other = fmt("d.MM HH:mm")
+    private static func fmt(_ f: String) -> DateFormatter { let d = DateFormatter(); d.locale = Locale(identifier: "en_US_POSIX"); d.dateFormat = f; return d }
+    private static let parse = fmt("yyyy-MM-dd HH:mm:ss"), today = fmt("HH:mm"), other = [Language.en: fmt("MMM d, HH:mm"), .ru: fmt("d.MM HH:mm")]
 
     enum Kind { case saved, paused, error, info }
     let id = UUID()
@@ -201,29 +209,28 @@ struct LogLine: Identifiable, Hashable {
         guard parts.count >= 2 else { return nil }
         guard let d = Self.parse.date(from: parts[0]) else { return nil }
         date = d
-        time = (Calendar.current.isDateInToday(d) ? Self.today : Self.other).string(from: d)
-        var body = parts.dropFirst().joined(separator: "  ")
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
-        body = body.replacingOccurrences(of: home, with: "~")
-        if body.hasPrefix("сжат снова: "), let arrow = body.range(of: " → ") {
-            // «сжат снова: путь 2,2 MB → 111 KB» → имя файла и экономия.
-            let rest = body.dropFirst("сжат снова: ".count)
-            let pathAndBefore = rest[..<arrow.lowerBound]
-            let comps = pathAndBefore.split(separator: " ")
-            let path = comps.dropLast(2).joined(separator: " ")
-            text = "\((path as NSString).lastPathComponent) сжат снова"
-            tag = "сжат"
+        time = (Calendar.current.isDateInToday(d) ? Self.today : Self.other[L10n.language]!).string(from: d)
+        let body = parts.dropFirst().joined(separator: "  ")
+        // Запись могла появиться на другом языке: узнаём её по шаблону и показываем на действующем.
+        let known = LogText.parse(body)
+        func capital(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
+        let line = capital(LogText.localized(body)).replacingOccurrences(of: FileManager.default.homeDirectoryForCurrentUser.path, with: "~")
+        switch known?.kind {
+        case .recompressed:
+            let name = ((known?.args.first ?? "") as NSString).lastPathComponent
+            text = tr("\(name) compressed again", "\(name) сжат снова")
+            tag = tr("compressed", "сжат")
             kind = .saved
-        } else if body.hasPrefix("пауза") {
-            text = body.prefix(1).uppercased() + body.dropFirst()
-            tag = "пауза"
+        case .paused:
+            text = line
+            tag = tr("paused", "пауза")
             kind = .paused
-        } else if body.hasPrefix("ошибка") || body.contains("не удалось") {
-            text = body
-            tag = "ошибка"
+        case .failed, .relaunchFailed, .restoreFailed, .restoreNoAccess:
+            text = line
+            tag = tr("error", "ошибка")
             kind = .error
-        } else {
-            text = body.prefix(1).uppercased() + body.dropFirst()
+        default:
+            text = line
             tag = ""
             kind = .info
         }

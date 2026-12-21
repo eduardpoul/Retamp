@@ -17,6 +17,7 @@ struct MainView: View {
                 if model.folder(id) != nil { FolderView(id: id) } else { OverviewView() }
             }
         }
+        .id(model.language)
         .preferredColorScheme(.dark)
         .sheet(item: Binding(get: { model.estimateFor.map(SheetID.init) }, set: { model.estimateFor = $0?.id })) { s in
             EstimateSheet(id: s.id)
@@ -32,27 +33,27 @@ struct Sidebar: View {
 
     var body: some View {
         List(selection: $model.page) {
-            Label("Обзор", systemImage: "square.grid.2x2").tag(AppModel.Page.overview)
-            Label("Журнал", systemImage: "list.bullet").tag(AppModel.Page.log)
+            Label(tr("Overview", "Обзор"), systemImage: "square.grid.2x2").tag(AppModel.Page.overview)
+            Label(tr("Log", "Журнал"), systemImage: "list.bullet").tag(AppModel.Page.log)
             Section {
                 ForEach(model.folders) { f in
                     FolderRow(folder: f, color: model.color(f.id))
                         .tag(AppModel.Page.folder(f.id))
                         .contextMenu {
-                            Button("Показать в Finder") { model.reveal(f.id) }
-                            if f.config.enabled { Button("Проверить сейчас") { model.check(f.id) } }
+                            Button(tr("Show in Finder", "Показать в Finder")) { model.reveal(f.id) }
+                            if f.config.enabled { Button(tr("Check Now", "Проверить сейчас")) { model.check(f.id) } }
                             Divider()
-                            Button("Убрать из Retamp…") { model.confirmRemove(f.id) }
+                            Button(tr("Remove from Retamp…", "Убрать из Retamp…")) { model.confirmRemove(f.id) }
                         }
                 }
             } header: {
                 HStack {
-                    Text("Папки")
+                    Text(tr("Folders", "Папки"))
                     Spacer()
                     Button { model.addFolder() } label: { Image(systemName: "plus") }
                         .buttonStyle(.borderless)
-                        .help("Добавить папку")
-                        .accessibilityLabel("Добавить папку")
+                        .help(tr("Add Folder", "Добавить папку"))
+                        .accessibilityLabel(tr("Add Folder", "Добавить папку"))
                 }
             }
         }
@@ -66,7 +67,7 @@ struct SettingsButton: View {
 
     var body: some View {
         Button { (NSApp.delegate as? AppDelegate)?.showSettings() } label: {
-            Label("Настройки", systemImage: "gearshape")
+            Label(tr("Settings", "Настройки"), systemImage: "gearshape")
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 11.5).padding(.vertical, 7)
                 .background(.primary.opacity(hover ? 0.08 : 0), in: .rect(cornerRadius: 8))
@@ -74,7 +75,7 @@ struct SettingsButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
-        .help("Настройки (⌘,)")
+        .help(tr("Settings (⌘,)", "Настройки (⌘,)"))
         .padding(.horizontal, 10).padding(.bottom, 10)
     }
 }
@@ -97,7 +98,7 @@ struct FolderRow: View {
             } else if folder.config.enabled {
                 Text(Fmt.bytes(folder.state.stats.saved)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
             } else {
-                Text("новая").font(.caption2.weight(.semibold)).foregroundStyle(Palette.new)
+                Text(tr("new", "новая")).font(.caption2.weight(.semibold)).foregroundStyle(Palette.new)
             }
         }
     }
@@ -130,17 +131,17 @@ struct MainToolbar: ToolbarContent {
             } label: {
                 Label { Text(phase.title) } icon: { CheckIcon(phase: phase) }
             }
-            .help(phase == .idle ? "Проверить сейчас (⌘R)" : phase == .running && model.snap.done > 0 ? "Проверяет: \(Fmt.files(model.snap.done))" : phase.title)
+            .help(phase == .idle ? tr("Check Now (⌘R)", "Проверить сейчас (⌘R)") : phase == .running && model.snap.done > 0 ? tr("Checking: \(Fmt.files(model.snap.done))", "Проверяет: \(Fmt.files(model.snap.done))") : phase.title)
             Button {
                 model.togglePause()
             } label: {
-                Label(model.isPaused ? "Продолжить" : "Пауза", systemImage: model.isPaused ? "play.fill" : "pause.fill")
+                Label(model.isPaused ? tr("Resume", "Продолжить") : tr("Pause", "Пауза"), systemImage: model.isPaused ? "play.fill" : "pause.fill")
             }
-            .help(model.isPaused ? "Продолжить" : "Пауза")
+            .help(model.isPaused ? tr("Resume", "Продолжить") : tr("Pause", "Пауза"))
             Button {
                 model.addFolder()
-            } label: { Label("Добавить папку", systemImage: "plus") }
-                .help("Добавить папку (⌘O)")
+            } label: { Label(tr("Add Folder", "Добавить папку"), systemImage: "plus") }
+                .help(tr("Add Folder (⌘O)", "Добавить папку (⌘O)"))
         }
     }
 }

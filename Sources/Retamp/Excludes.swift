@@ -44,7 +44,7 @@ struct ExcludeChip: View {
                 Button(action: remove) { Image(systemName: "xmark").font(.system(size: 8, weight: .bold)) }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel("Убрать \(text)")
+                    .accessibilityLabel(tr("Remove \(text)", "Убрать \(text)"))
             }
         }
         .padding(.horizontal, 9).padding(.vertical, 3)
@@ -79,11 +79,11 @@ struct ExcludeEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            ExcludeGroup(title: "Расширения", hint: "без точки, например mp4, log", items: $set.extensions, input: $inputs.ext,
+            ExcludeGroup(title: tr("Extensions", "Расширения"), hint: tr("without the dot, for example mp4, log", "без точки, например mp4, log"), items: $set.extensions, input: $inputs.ext,
                          normalize: ExcludeSet.normalizeExtension)
-            ExcludeGroup(title: "Имена файлов", hint: "точное имя или маска, например .DS_Store, *-wal", items: $set.names, input: $inputs.name,
+            ExcludeGroup(title: tr("File names", "Имена файлов"), hint: tr("an exact name or a mask, for example .DS_Store, *-wal", "точное имя или маска, например .DS_Store, *-wal"), items: $set.names, input: $inputs.name,
                          normalize: ExcludeSet.normalizeName)
-            ExcludeGroup(title: "Папки", hint: root == nil ? "имя папки на любом уровне, например bin, obj" : "имя на любом уровне (bin), путь внутри папки (Games/cache), /cache — только наверху",
+            ExcludeGroup(title: tr("Folders", "Папки"), hint: root == nil ? tr("a folder name at any level, for example bin, obj", "имя папки на любом уровне, например bin, obj") : tr("a name at any level (bin), a path inside the folder (Games/cache), or /cache for the top level only", "имя на любом уровне (bin), путь внутри папки (Games/cache), /cache — только наверху"),
                          items: $set.folders, input: $inputs.folder, normalize: ExcludeSet.normalizeFolder, root: root)
         }
     }
@@ -111,12 +111,12 @@ private struct ExcludeGroup: View {
                 }
             }
             HStack(spacing: 8) {
-                TextField("", text: $input, prompt: Text("Добавить, можно несколько через запятую"))
+                TextField("", text: $input, prompt: Text(tr("Add one or several, separated by commas", "Добавить, можно несколько через запятую")))
                     .labelsHidden()
                     .textFieldStyle(.roundedBorder)
                     .onSubmit(add)
-                Button("Добавить", action: add).disabled(input.trimmingCharacters(in: .whitespaces).isEmpty)
-                if root != nil { Button("Выбрать…", action: pick) }
+                Button(tr("Add", "Добавить"), action: add).disabled(input.trimmingCharacters(in: .whitespaces).isEmpty)
+                if root != nil { Button(tr("Choose…", "Выбрать…"), action: pick) }
             }
         }
     }
@@ -133,8 +133,8 @@ private struct ExcludeGroup: View {
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = true
         panel.directoryURL = URL(fileURLWithPath: root)
-        panel.prompt = "Исключить"
-        panel.message = "Выберите папки внутри \((root as NSString).lastPathComponent), которые Retamp не должен сжимать."
+        panel.prompt = tr("Exclude", "Исключить")
+        panel.message = tr("Choose folders inside \((root as NSString).lastPathComponent) that Retamp should not compress.", "Выберите папки внутри \((root as NSString).lastPathComponent), которые Retamp не должен сжимать.")
         guard panel.runModal() == .OK else { return }
         for url in panel.urls {
             let path = url.path
@@ -163,12 +163,12 @@ struct ExcludesSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Исключения папки «\((draft.path as NSString).lastPathComponent)»").font(.title3.bold())
-            Text("Эти файлы Retamp не сжимает. Уже сжатые остаются сжатыми.").font(.callout).foregroundStyle(.secondary).padding(.top, 2)
+            Text(tr("Exclusions for “\((draft.path as NSString).lastPathComponent)”", "Исключения папки «\((draft.path as NSString).lastPathComponent)»")).font(.title3.bold())
+            Text(tr("Retamp does not compress these files. The ones already compressed stay that way.", "Эти файлы Retamp не сжимает. Уже сжатые остаются сжатыми.")).font(.callout).foregroundStyle(.secondary).padding(.top, 2)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Toggle("Применять и общие исключения", isOn: $draft.useGlobalExcludes)
+                        Toggle(tr("Apply the shared exclusions too", "Применять и общие исключения"), isOn: $draft.useGlobalExcludes)
                             .toggleStyle(.switch).controlSize(.mini)
                         GlobalSummary(set: global).opacity(draft.useGlobalExcludes ? 1 : 0.4)
                     }
@@ -181,10 +181,10 @@ struct ExcludesSheet: View {
             }
             .frame(maxHeight: 460)
             HStack {
-                Button("Очистить свои") { draft.excludes = ExcludeSet() }.disabled(draft.excludes.isEmpty)
+                Button(tr("Clear Own", "Очистить свои")) { draft.excludes = ExcludeSet() }.disabled(draft.excludes.isEmpty)
                 Spacer()
-                Button("Отмена") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Сохранить") { inputs.commit(into: &draft.excludes); save(draft); dismiss() }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
+                Button(tr("Cancel", "Отмена")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(tr("Save", "Сохранить")) { inputs.commit(into: &draft.excludes); save(draft); dismiss() }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
             }
         }
         .padding(22)
@@ -198,10 +198,10 @@ struct GlobalSummary: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            line("Папки", set.folders)
-            line("Расширения", set.extensions)
-            line("Имена", set.names)
-            if set.isEmpty { Text("Общих исключений нет").font(.caption).foregroundStyle(.secondary) }
+            line(tr("Folders", "Папки"), set.folders)
+            line(tr("Extensions", "Расширения"), set.extensions)
+            line(tr("Names", "Имена"), set.names)
+            if set.isEmpty { Text(tr("No shared exclusions", "Общих исключений нет")).font(.caption).foregroundStyle(.secondary) }
         }
     }
 
@@ -220,20 +220,20 @@ struct RulesPane: View {
 
     var body: some View {
         Form {
-            Section("Большие файлы") {
+            Section(tr("Large files", "Большие файлы")) {
                 Toggle(isOn: Binding(get: { store.settings.compressBigFiles }, set: { v in store.set { $0.compressBigFiles = v } })) {
-                    Text("Сжимать файлы больше 5 ГБ")
-                    Text("Большие файлы сжимаются в два прохода и читаются с диска медленнее. У каждой папки можно решить иначе.")
+                    Text(tr("Compress files over 5 GB", "Сжимать файлы больше 5 ГБ"))
+                    Text(tr("Large files are compressed in two passes and read from disk more slowly. Each folder can have its own setting.", "Большие файлы сжимаются в два прохода и читаются с диска медленнее. У каждой папки можно решить иначе."))
                 }
             }
-            Section("Исключения для всех папок") {
+            Section(tr("Exclusions for all folders", "Исключения для всех папок")) {
                 ExcludeEditor(set: Binding(get: { store.settings.globalExcludes }, set: { v in store.set { $0.globalExcludes = v } }), inputs: $inputs)
                     .padding(.vertical, 4)
                 HStack {
-                    Text("Через несколько секунд после изменения Retamp заново пройдёт папки.")
+                    Text(tr("Retamp checks the folders again a few seconds after a change.", "Через несколько секунд после изменения Retamp заново пройдёт папки."))
                         .font(.caption).foregroundStyle(.secondary)
                     Spacer()
-                    Button("По умолчанию") { store.set { $0.globalExcludes = .globalDefaults } }
+                    Button(tr("Defaults", "По умолчанию")) { store.set { $0.globalExcludes = .globalDefaults } }
                         .disabled(store.settings.globalExcludes == .globalDefaults)
                 }
             }

@@ -10,7 +10,7 @@ struct LogView: View {
                 ForEach(Array(model.recent.enumerated()), id: \.element.id) { i, l in
                     if i > 0 { Divider().opacity(0.5) }
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Text(l.time).foregroundStyle(.secondary).monospacedDigit().frame(width: 76, alignment: .leading)
+                        Text(l.time).foregroundStyle(.secondary).monospacedDigit().lineLimit(1).fixedSize().frame(minWidth: 88, alignment: .leading)
                         Text(l.text).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                         Text(l.tag).font(.caption.weight(.semibold)).foregroundStyle(l.color)
                     }
@@ -21,14 +21,14 @@ struct LogView: View {
             .padding(.horizontal, 28).padding(.vertical, 20)
         }
         .background { AmbientBackground().backgroundExtensionEffect() }
-        .navigationTitle("Журнал")
+        .navigationTitle(tr("Log", "Журнал"))
         .navigationSubtitle(model.statusLine)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     NSWorkspace.shared.activateFileViewerSelecting([model.service.paths.log])
-                } label: { Label("Показать файл журнала", systemImage: "doc.text.magnifyingglass") }
-                    .help("Показать файл журнала в Finder")
+                } label: { Label(tr("Show Log File", "Показать файл журнала"), systemImage: "doc.text.magnifyingglass") }
+                    .help(tr("Show the log file in Finder", "Показать файл журнала в Finder"))
             }
         }
         .onAppear { model.refreshRecent(force: true) }

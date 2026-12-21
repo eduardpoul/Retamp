@@ -51,10 +51,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         func lines(_ menu: NSMenu, _ indent: String) -> [String] {
             menu.items.flatMap { it -> [String] in
                 if it.isSeparatorItem { return [indent + "———"] }
-                if let v = it.view as? HeaderView { return [indent + "[шапка] " + v.text] }
+                if let v = it.view as? HeaderView { return [indent + "[header] " + v.text] }
                 let title = (it.attributedTitle?.string ?? it.title).replacingOccurrences(of: "\t", with: "  …  ")
                 let key = it.keyEquivalent.isEmpty ? "" : "  ⌘" + it.keyEquivalent.uppercased()
-                let head = it.isSectionHeader ? "[раздел] " : ""
+                let head = it.isSectionHeader ? "[section] " : ""
                 return [indent + head + title + key] + (it.submenu.map { lines($0, indent + "    ") } ?? [])
             }
         }
@@ -66,7 +66,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         // На паузе значок бледнеет: так macOS показывает неактивные значки строки меню.
         let paused = if case .paused = s.state { true } else { false }
         item.button?.appearsDisabled = paused
-        item.button?.setAccessibilityLabel(paused ? "Retamp, на паузе" : "Retamp")
+        item.button?.setAccessibilityLabel(paused ? tr("Retamp, paused", "Retamp, на паузе") : "Retamp")
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -79,30 +79,30 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         let checking = s.state == .working && s.folders.contains { $0.busy == .compress }
-        let check = action(checking ? "Проверяет…" : "Проверить сейчас", "arrow.clockwise", key: "r") { [weak self] in
+        let check = action(checking ? tr("Checking…", "Проверяет…") : tr("Check Now", "Проверить сейчас"), "arrow.clockwise", key: "r") { [weak self] in
             if let app = self?.app { app.checkAll() } else { self?.service.checkNow() }
         }
         check.isEnabled = !checking
         menu.addItem(check)
         if case .paused = s.state {
-            menu.addItem(action("Продолжить", "play.fill") { [weak self] in self?.service.resume() })
+            menu.addItem(action(tr("Resume", "Продолжить"), "play.fill") { [weak self] in self?.service.resume() })
         } else {
-            let pause = NSMenuItem(title: "Пауза", action: nil, keyEquivalent: "")
+            let pause = NSMenuItem(title: tr("Pause", "Пауза"), action: nil, keyEquivalent: "")
             pause.image = NSImage(systemSymbolName: "pause.fill", accessibilityDescription: nil)
             let sub = NSMenu()
-            sub.addItem(action("На 1 час", nil) { [weak self] in self?.service.pause(for: 3600) })
-            sub.addItem(action("До завтра", nil) { [weak self] in
+            sub.addItem(action(tr("For 1 Hour", "На 1 час"), nil) { [weak self] in self?.service.pause(for: 3600) })
+            sub.addItem(action(tr("Until Tomorrow", "До завтра"), nil) { [weak self] in
                 let tomorrow = Calendar.current.startOfDay(for: Date().addingTimeInterval(86400)).addingTimeInterval(6 * 3600)
                 self?.service.pause(for: tomorrow.timeIntervalSinceNow)
             })
-            sub.addItem(action("Пока не включу", nil) { [weak self] in self?.service.pause(for: nil) })
+            sub.addItem(action(tr("Until I Resume", "Пока не включу"), nil) { [weak self] in self?.service.pause(for: nil) })
             pause.submenu = sub
             menu.addItem(pause)
         }
         menu.addItem(.separator())
 
         if !s.folders.isEmpty {
-            menu.addItem(.sectionHeader(title: "Папки"))
+            menu.addItem(.sectionHeader(title: tr("Folders", "Папки")))
             for (i, f) in s.folders.enumerated() {
                 let title = f.config.name
                 let detail: String
@@ -112,9 +112,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
                 } else if f.config.enabled {
                     detail = "−" + Fmt.bytes(f.state.stats.saved); color = .secondaryLabelColor
                 } else {
-                    detail = "новая"; color = NSColor(red: 1, green: 0.62, blue: 0.04, alpha: 1)
+                    detail = tr("new", "новая"); color = NSColor(red: 1, green: 0.62, blue: 0.04, alpha: 1)
                 }
-                let it = action(f.config.enabled ? title : "\(title) — оценить…", nil) { [weak self] in
+                let it = action(f.config.enabled ? title : tr("\(title) — Estimate…", "\(title) — оценить…"), nil) { [weak self] in
                     self?.app?.showMain(page: .folder(f.id), estimate: !f.config.enabled ? f.id : nil)
                 }
                 it.attributedTitle = Self.row(it.title, detail, color)
@@ -125,12 +125,12 @@ final class StatusMenu: NSObject, NSMenuDelegate {
                 menu.addItem(it)
             }
         }
-        menu.addItem(action("Добавить папку…", "plus") { [weak self] in self?.app?.addFolder() })
+        menu.addItem(action(tr("Add Folder…", "Добавить папку…"), "plus") { [weak self] in self?.app?.addFolder() })
         menu.addItem(.separator())
-        menu.addItem(action("Открыть Retamp", "macwindow") { [weak self] in self?.app?.showMain() })
-        menu.addItem(action("Настройки…", "gearshape", key: ",") { [weak self] in self?.app?.showSettings() })
+        menu.addItem(action(tr("Open Retamp", "Открыть Retamp"), "macwindow") { [weak self] in self?.app?.showMain() })
+        menu.addItem(action(tr("Settings…", "Настройки…"), "gearshape", key: ",") { [weak self] in self?.app?.showSettings() })
         menu.addItem(.separator())
-        menu.addItem(action("Выйти из Retamp", "power", key: "q") { NSApp.terminate(nil) })
+        menu.addItem(action(tr("Quit Retamp", "Выйти из Retamp"), "power", key: "q") { NSApp.terminate(nil) })
     }
 
     /// Название слева и число справа, как подписи в системных меню.
@@ -170,20 +170,20 @@ final class HeaderView: NSView {
 
     init(snapshot s: Snapshot) {
         super.init(frame: NSRect(x: 0, y: 0, width: 300, height: 10))
-        let saved = label("Сэкономлено", .secondaryLabelColor, 13)
+        let saved = label(tr("Saved", "Сэкономлено"), .secondaryLabelColor, 13)
         let value = label(Fmt.bytes(s.totalSaved), .labelColor, 15, bold: true)
         value.alignment = .right
-        var status = "Всё сжато"
+        var status = tr("Everything is compressed", "Всё сжато")
         switch s.state {
-        case .paused(let why): status = "Пауза: \(why)"
-        case .working: status = s.activity ?? "Работает"
-        case .idle: if s.pending > 0 { status = "Ждут паузы после изменения: \(s.pending)" }
+        case .paused(let why): status = tr("Paused: \(why.text)", "Пауза: \(why.text)")
+        case .working: status = s.activity ?? tr("Working", "Работает")
+        case .idle: if s.pending > 0 { status = tr("Waiting after a change: \(s.pending)", "Ждут паузы после изменения: \(s.pending)") }
         }
-        if s.folders.isEmpty { status = "Добавьте папку, чтобы начать" }
-        text = "Сэкономлено \(Fmt.bytes(s.totalSaved)) | \(status)\(s.total > 0 ? " | \(s.done) из \(s.total)" : "")"
+        if s.folders.isEmpty { status = tr("Add a folder to get started", "Добавьте папку, чтобы начать") }
+        text = [tr("Saved", "Сэкономлено") + " " + Fmt.bytes(s.totalSaved), status, s.total > 0 ? tr("\(s.done) of \(s.total)", "\(s.done) из \(s.total)") : nil].compactMap { $0 }.joined(separator: " | ")
         let st = label(status, .secondaryLabelColor, 12)
         st.lineBreakMode = .byTruncatingMiddle
-        let count = label(s.total > 0 ? "\(s.done) из \(s.total)" : "", .secondaryLabelColor, 12)
+        let count = label(s.total > 0 ? tr("\(s.done) of \(s.total)", "\(s.done) из \(s.total)") : "", .secondaryLabelColor, 12)
         count.alignment = .right
         let bar = NSProgressIndicator()
         bar.style = .bar

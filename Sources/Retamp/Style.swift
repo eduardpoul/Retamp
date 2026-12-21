@@ -35,10 +35,8 @@ enum Palette {
     }
 }
 
-/// Числа и единицы по-русски: «38,8 ГБ», «3 154», «10 минут».
+/// Числа и единицы на языке программы: «38.8 GB», «3,154», «10 minutes» или «38,8 ГБ», «3 154», «10 минут».
 enum Fmt {
-    static let ru = Locale(identifier: "ru_RU")
-
     static func bytes(_ n: Int64) -> String {
         let (v, u) = split(n)
         return "\(v) \(u)"
@@ -48,33 +46,37 @@ enum Fmt {
     static func split(_ n: Int64) -> (String, String) {
         let a = Double(abs(n))
         let sign = n < 0 ? "−" : ""
-        let units: [(Double, String)] = [(1e12, "ТБ"), (1e9, "ГБ"), (1e6, "МБ"), (1e3, "КБ")]
+        let units: [(Double, String)] = [(1e12, tr("TB", "ТБ")), (1e9, tr("GB", "ГБ")), (1e6, tr("MB", "МБ")), (1e3, tr("KB", "КБ"))]
         for (k, u) in units where a >= k {
             let v = a / k
             return (sign + decimal(v, digits: v < 10 ? 1 : (v < 100 ? 1 : 0)), u)
         }
-        return (sign + "\(Int(a))", "Б")
+        return (sign + "\(Int(a))", tr("B", "Б"))
     }
 
-    private static let dec: [NumberFormatter] = (0...2).map { d in
-        let f = NumberFormatter()
-        f.locale = ru
-        f.minimumFractionDigits = d
-        f.maximumFractionDigits = d
-        f.numberStyle = .decimal
-        return f
-    }
+    /// По одному набору на язык: создавать NumberFormatter на каждое число дорого.
+    private static let dec: [Language: [NumberFormatter]] = Dictionary(uniqueKeysWithValues: Language.allCases.map { l in
+        (l, (0...2).map { d in
+            let f = NumberFormatter()
+            f.locale = l.locale
+            f.minimumFractionDigits = d
+            f.maximumFractionDigits = d
+            f.numberStyle = .decimal
+            return f
+        })
+    })
 
     static func decimal(_ v: Double, digits: Int) -> String {
-        dec[min(max(digits, 0), 2)].string(from: NSNumber(value: v)) ?? "\(v)"
+        dec[L10n.language]![min(max(digits, 0), 2)].string(from: NSNumber(value: v)) ?? "\(v)"
     }
 
-    static func count(_ n: Int) -> String { dec[0].string(from: NSNumber(value: n)) ?? "\(n)" }
+    static func count(_ n: Int) -> String { decimal(Double(n), digits: 0) }
 
     static func thousands(_ n: Int) -> String {
-        n >= 10_000 ? "\(count(n / 1000)) тыс." : count(n)
+        n >= 10_000 ? tr("\(count(n / 1000))K", "\(count(n / 1000)) тыс.") : count(n)
     }
 
+    /// Русская форма слова при числе.
     static func plural(_ n: Int, _ one: String, _ few: String, _ many: String) -> String {
         let m10 = n % 10, m100 = n % 100
         if m10 == 1 && m100 != 11 { return one }
@@ -82,45 +84,49 @@ enum Fmt {
         return many
     }
 
+    /// Число со словом на действующем языке: «3 files», «3 файла».
+    private static func some(_ n: Int, _ en: String, _ one: String, _ few: String, _ many: String) -> String {
+        tr("\(count(n)) \(en)\(n == 1 ? "" : "s")", "\(count(n)) \(plural(n, one, few, many))")
+    }
+
     /// «1 файл», «3 файла», «138 тыс. файлов» (после «тыс.» — всегда «файлов»).
-    static func files(_ n: Int) -> String { n >= 10_000 ? "\(thousands(n)) файлов" : "\(count(n)) \(plural(n, "файл", "файла", "файлов"))" }
+    static func files(_ n: Int) -> String {
+        n >= 10_000 ? tr("\(thousands(n)) files", "\(thousands(n)) файлов") : some(n, "file", "файл", "файла", "файлов")
+    }
+
+    static func folders(_ n: Int) -> String { some(n, "folder", "папка", "папки", "папок") }
 
     static let settleChoices: [Double] = [60, 300, 600, 1800, 3600, 6 * 3600, 86400]
     static let rescanChoices: [Double] = [86400, 7 * 86400, 30 * 86400, 0]
 
+    /// После «через»: «1 минуту», «10 минут».
     static func duration(_ s: Double) -> String {
         switch s {
-        case ..<120: "1 минуту"
-        case ..<3600: "\(Int(s / 60)) \(plural(Int(s / 60), "минуту", "минуты", "минут"))"
-        case ..<86400: "\(Int(s / 3600)) \(plural(Int(s / 3600), "час", "часа", "часов"))"
-        default: "\(Int(s / 86400)) \(plural(Int(s / 86400), "день", "дня", "дней"))"
+        case ..<3600: some(max(Int(s / 60), 1), "minute", "минуту", "минуты", "минут")
+        case ..<86400: some(Int(s / 3600), "hour", "час", "часа", "часов")
+        default: some(Int(s / 86400), "day", "день", "дня", "дней")
         }
     }
 
     static func settle(_ s: Double) -> String {
-        switch s {
-        case ..<120: "1 минута"
-        case ..<3600: "\(Int(s / 60)) \(plural(Int(s / 60), "минута", "минуты", "минут"))"
-        case ..<86400: "\(Int(s / 3600)) \(plural(Int(s / 3600), "час", "часа", "часов"))"
-        default: "1 день"
-        }
+        s < 3600 ? some(max(Int(s / 60), 1), "minute", "минута", "минуты", "минут") : duration(s)
     }
 
     static func rescan(_ s: Double) -> String {
         switch s {
-        case 0: "Вручную"
-        case ..<(2 * 86400): "Каждый день"
-        case ..<(14 * 86400): "Раз в неделю"
-        default: "Раз в месяц"
+        case 0: tr("By Hand", "Вручную")
+        case ..<(2 * 86400): tr("Every Day", "Каждый день")
+        case ..<(14 * 86400): tr("Once a Week", "Раз в неделю")
+        default: tr("Once a Month", "Раз в месяц")
         }
     }
 
-    private static let weekday: DateFormatter = { let f = DateFormatter(); f.locale = ru; return f }()
-
     static func weekdayTime(_ d: Date) -> String {
-        let f = weekday
+        let f = DateFormatter()
+        f.locale = L10n.language.locale
         let cal = Calendar.current
-        if cal.isDateInToday(d) { f.dateFormat = "'сегодня', HH:mm" } else if cal.isDateInTomorrow(d) { f.dateFormat = "'завтра', HH:mm" } else { f.dateFormat = "EEEE, HH:mm" }
+        f.dateFormat = cal.isDateInToday(d) ? tr("'today', HH:mm", "'сегодня', HH:mm")
+            : cal.isDateInTomorrow(d) ? tr("'tomorrow', HH:mm", "'завтра', HH:mm") : "EEEE, HH:mm"
         return f.string(from: d)
     }
 }

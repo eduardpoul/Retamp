@@ -22,10 +22,10 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             return item
         }
         let store = SettingsStore(service: service, status: status)
-        tabs.addTabViewItem(pane("Основные", "gearshape", GeneralPane(store: store)))
-        tabs.addTabViewItem(pane("Правила", "line.3.horizontal.decrease.circle", RulesPane(store: store)))
-        tabs.addTabViewItem(pane("Нагрузка", "cpu", LoadPane(store: store)))
-        tabs.addTabViewItem(pane("Доступ", "lock", AccessPane()))
+        tabs.addTabViewItem(pane(tr("General", "Основные"), "gearshape", GeneralPane(store: store)))
+        tabs.addTabViewItem(pane(tr("Rules", "Правила"), "line.3.horizontal.decrease.circle", RulesPane(store: store)))
+        tabs.addTabViewItem(pane(tr("Load", "Нагрузка"), "cpu", LoadPane(store: store)))
+        tabs.addTabViewItem(pane(tr("Access", "Доступ"), "lock", AccessPane()))
         tabs.selectedTabViewItemIndex = min(UserDefaults.standard.integer(forKey: "settingsPane"), 3)
         let w = NSWindow(contentViewController: tabs)
         w.styleMask = [.titled, .closable]
@@ -77,6 +77,14 @@ final class SettingsStore: ObservableObject {
         service.change(change)
     }
 
+    func setLanguage(_ l: Language) {
+        guard l != L10n.language else { return }
+        L10n.language = l
+        set { $0.language = l }
+        // После выхода из обработчика списка: окно настроек сейчас закроется и откроется заново.
+        DispatchQueue.main.async { (NSApp.delegate as? AppDelegate)?.languageChanged() }
+    }
+
     func setLogin(_ on: Bool) {
         var failure: Error?
         do {
@@ -88,15 +96,15 @@ final class SettingsStore: ObservableObject {
         // macOS не даёт программе включить себя, если запись в «Объектах входа» выключена — включить может только пользователь.
         if on, !atLogin {
             let a = NSAlert()
-            a.messageText = "Включите Retamp в «Объектах входа»"
-            a.informativeText = "macOS не разрешает программе самой включать запуск при входе, если раньше он был выключен. Откройте «Системные настройки → Основные → Объекты входа» и включите там Retamp."
-                + (failure.map { "\n\nОтвет системы: \($0.localizedDescription)" } ?? "")
-            a.addButton(withTitle: "Открыть объекты входа")
-            a.addButton(withTitle: "Отмена")
+            a.messageText = tr("Turn on Retamp in Login Items", "Включите Retamp в «Объектах входа»")
+            a.informativeText = tr("macOS does not let an app turn on opening at login if it was turned off before. Go to System Settings → General → Login Items and turn on Retamp there.", "macOS не разрешает программе самой включать запуск при входе, если раньше он был выключен. Откройте «Системные настройки → Основные → Объекты входа» и включите там Retamp.")
+                + (failure.map { tr("\n\nThe system says: \($0.localizedDescription)", "\n\nОтвет системы: \($0.localizedDescription)") } ?? "")
+            a.addButton(withTitle: tr("Open Login Items", "Открыть объекты входа"))
+            a.addButton(withTitle: tr("Cancel", "Отмена"))
             if a.runModal() == .alertFirstButtonReturn { SMAppService.openSystemSettingsLoginItems() }
         } else if let failure {
             let a = NSAlert()
-            a.messageText = "Не удалось выключить запуск при входе"
+            a.messageText = tr("Could not turn off opening at login", "Не удалось выключить запуск при входе")
             a.informativeText = failure.localizedDescription
             a.runModal()
         }
@@ -110,31 +118,36 @@ struct GeneralPane: View {
 
     var body: some View {
         Form {
-            Section("Запуск") {
-                Toggle("Открывать при входе в систему", isOn: Binding(get: { store.atLogin }, set: { store.setLogin($0) }))
+            Section {
+                Picker(tr("Language", "Язык"), selection: Binding(get: { store.settings.language }, set: { store.setLanguage($0) })) {
+                    ForEach(Language.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+            }
+            Section(tr("Startup", "Запуск")) {
+                Toggle(tr("Open at login", "Открывать при входе в систему"), isOn: Binding(get: { store.atLogin }, set: { store.setLogin($0) }))
                 Toggle(isOn: Binding(get: { store.settings.showMenuBarIcon }, set: { v in
                     store.set { $0.showMenuBarIcon = v }
                     store.status.setVisible(v)
                 })) {
-                    Text("Значок в строке меню")
-                    Text("Без значка Retamp всё равно работает; окно открывается из Launchpad или Finder.")
+                    Text(tr("Menu bar icon", "Значок в строке меню"))
+                    Text(tr("Retamp works without the icon too. Open its window from Launchpad or Finder.", "Без значка Retamp всё равно работает; окно открывается из Launchpad или Finder."))
                 }
             }
-            Section("Когда работать") {
-                Toggle("От батареи — ждать сети", isOn: Binding(get: { store.settings.pauseOnBattery }, set: { v in store.set { $0.pauseOnBattery = v } }))
+            Section(tr("When to work", "Когда работать")) {
+                Toggle(tr("Wait for power when on battery", "От батареи — ждать сети"), isOn: Binding(get: { store.settings.pauseOnBattery }, set: { v in store.set { $0.pauseOnBattery = v } }))
                 Toggle(isOn: Binding(get: { store.settings.pauseDuringGames }, set: { v in store.set { $0.pauseDuringGames = v } })) {
-                    Text("Пока идёт игра Windows — пауза")
-                    Text("Игра — любая программа Windows в Wine, кроме Steam, его помощников и лаунчеров.")
+                    Text(tr("Pause while a Windows game is running", "Пока идёт игра Windows — пауза"))
+                    Text(tr("A game is any Windows program in Wine except Steam, its helpers and launchers.", "Игра — любая программа Windows в Wine, кроме Steam, его помощников и лаунчеров."))
                 }
             }
-            Section("Память") {
-                Label("Когда окно закрыто, Retamp держит в памяти только наблюдение за папками. Списки файлов, причины пропуска и журнал лежат на диске; файлы сжимаются потоком, кусками по 64 КБ.", systemImage: "memorychip")
+            Section(tr("Memory", "Память")) {
+                Label(tr("With the window closed, Retamp keeps only the folder watching in memory. File lists, skip reasons and the log are on disk, and files are compressed as a stream, 64 KB at a time.", "Когда окно закрыто, Retamp держит в памяти только наблюдение за папками. Списки файлов, причины пропуска и журнал лежат на диске; файлы сжимаются потоком, кусками по 64 КБ."), systemImage: "memorychip")
                     .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
         .controlSize(.small)
-        .frame(width: 520, height: 500)
+        .frame(width: 520, height: 560)
         .onAppear { store.refresh() }
     }
 }
@@ -146,18 +159,18 @@ struct LoadPane: View {
     var body: some View {
         Form {
             Section {
-                Picker("Сжимать одновременно", selection: Binding(get: { store.settings.parallel }, set: { v in store.set { $0.parallel = v } })) {
-                    ForEach(1...4, id: \.self) { Text("\($0) \(Fmt.plural($0, "файл", "файла", "файлов"))").tag($0) }
+                Picker(tr("Compress at the same time", "Сжимать одновременно"), selection: Binding(get: { store.settings.parallel }, set: { v in store.set { $0.parallel = v } })) {
+                    ForEach(1...4, id: \.self) { Text(Fmt.files($0)).tag($0) }
                 }
-                Text("Сжатие идёт с фоновым приоритетом: на энергоэффективных ядрах и с пониженным приоритетом диска.")
+                Text(tr("Compression runs at background priority: on the efficiency cores and with lower disk priority.", "Сжатие идёт с фоновым приоритетом: на энергоэффективных ядрах и с пониженным приоритетом диска."))
                     .font(.callout).foregroundStyle(.secondary)
             }
-            Section("Сейчас") {
-                LabeledContent("Retamp занимает в памяти", value: Fmt.bytes(Int64(footprint)))
+            Section(tr("Now", "Сейчас")) {
+                LabeledContent(tr("Memory used by Retamp", "Retamp занимает в памяти"), value: Fmt.bytes(Int64(footprint)))
             }
             Section {
-                Button("Проверить всё заново") { store.service.forgetSkips() }
-                Text("Забывает запомненные «не сжимается» и «часто меняется»: при следующем обходе Retamp проверит эти файлы снова.")
+                Button(tr("Check Everything Again", "Проверить всё заново")) { store.service.forgetSkips() }
+                Text(tr("Clears the remembered “does not compress” and “changes often” marks. Retamp will look at those files again on the next check.", "Забывает запомненные «не сжимается» и «часто меняется»: при следующем обходе Retamp проверит эти файлы снова."))
                     .font(.callout).foregroundStyle(.secondary)
             }
         }
@@ -173,14 +186,14 @@ struct AccessPane: View {
 
     var body: some View {
         Form {
-            Section("Полный доступ к диску") {
-                LabeledContent("Состояние") {
-                    Label(full ? "Есть" : "Нет", systemImage: full ? "checkmark.circle.fill" : "exclamationmark.circle")
+            Section(tr("Full Disk Access", "Полный доступ к диску")) {
+                LabeledContent(tr("Status", "Состояние")) {
+                    Label(full ? tr("Granted", "Есть") : tr("Not granted", "Нет"), systemImage: full ? "checkmark.circle.fill" : "exclamationmark.circle")
                         .foregroundStyle(full ? Palette.ok : Palette.new)
                 }
-                Text("Нужен для папок, которые macOS защищает: Документы, Рабочий стол, Загрузки, почта и данные других программ. Для ~/Dev и внешних дисков не нужен.")
+                Text(tr("Needed for folders that macOS protects: Documents, Desktop, Downloads, mail and other apps' data. Not needed for a folder like ~/Dev or for external disks.", "Нужен для папок, которые macOS защищает: Документы, Рабочий стол, Загрузки, почта и данные других программ. Для ~/Dev и внешних дисков не нужен."))
                     .font(.callout).foregroundStyle(.secondary)
-                Button("Открыть настройки конфиденциальности") {
+                Button(tr("Open Privacy Settings", "Открыть настройки конфиденциальности")) {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
                         NSWorkspace.shared.open(url)
                     }

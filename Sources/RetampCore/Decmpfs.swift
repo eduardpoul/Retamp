@@ -19,7 +19,7 @@ public enum Algorithm: String, Codable, CaseIterable, Sendable {
         let c = try d.singleValueContainer()
         let raw = try c.decode(String.self)
         guard let v = raw == "lzvn" ? .lzbitmap : Algorithm(rawValue: raw) else {
-            throw DecodingError.dataCorruptedError(in: c, debugDescription: "неизвестный алгоритм \(raw)")
+            throw DecodingError.dataCorruptedError(in: c, debugDescription: "unknown algorithm \(raw)")
         }
         self = v
     }

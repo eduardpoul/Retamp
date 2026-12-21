@@ -4,7 +4,7 @@ import IOKit.ps
 
 /// Что показать в интерфейсе: состояние, текущее дело и итоги папок.
 public struct Snapshot: Sendable {
-    public enum State: Sendable, Equatable { case idle, working, paused(String) }
+    public enum State: Sendable, Equatable { case idle, working, paused(PauseReason) }
     public struct Folder: Sendable, Identifiable {
         public var config: FolderConfig
         public var state: FolderState
@@ -49,7 +49,7 @@ public final class Service: @unchecked Sendable {
     private var scanSeen = 0
     private var cancelScan = false
     private var batchDone = 0, batchTotal = 0
-    private var pausedReason: String?
+    private var pausedReason: PauseReason?
     private var gameRunning = false, lastGameCheck = 0.0
     private var snapshotQueued = false
     private var wasIdle = false
@@ -69,6 +69,7 @@ public final class Service: @unchecked Sendable {
         journal = Journal(home: paths.home)
         compressor = Compressor(journal: journal, openFiles: openFiles)
         settings = Settings.load(paths)
+        L10n.language = settings.language
         work.qualityOfService = .background
         work.maxConcurrentOperationCount = max(1, settings.parallel)
         journal.log = { [weak self] in self?.log.write($0) }
@@ -80,8 +81,8 @@ public final class Service: @unchecked Sendable {
     public func start() {
         q.async { [self] in
             let restored = journal.recoverAll(roots: settings.folders.map(\.path))
-            if restored > 0 { log.write("после сбоя доделано файлов: \(restored)") }
-            log.write("Retamp запущен, папок: \(settings.folders.count), под наблюдением: \(settings.folders.filter(\.enabled).count)")
+            if restored > 0 { log.write(LogText.recovered(restored)) }
+            log.write(LogText.started(settings.folders.count, settings.folders.filter(\.enabled).count))
             restartWatcher()
             let t = DispatchSource.makeTimerSource(queue: q)
             t.schedule(deadline: .now() + 2, repeating: 10, leeway: .seconds(2))
@@ -137,7 +138,7 @@ public final class Service: @unchecked Sendable {
             settings.folders.append(f)
             settings.save(paths)
             states[f.id] = FolderState()
-            log.write("добавлена папка \(f.path)")
+            log.write(LogText.folderAdded(f.path))
             if enable { restartWatcher(); schedule(f.id, .compress) } else { schedule(f.id, .estimate) }
             emit()
         }
@@ -149,7 +150,7 @@ public final class Service: @unchecked Sendable {
             guard let i = settings.folders.firstIndex(where: { $0.id == id }) else { return }
             settings.folders[i].enabled = true
             settings.save(paths)
-            log.write("сжатие и наблюдение: \(settings.folders[i].path)")
+            log.write(LogText.folderEnabled(settings.folders[i].path))
             restartWatcher()
             schedule(id, .compress)
             emit()
@@ -165,7 +166,7 @@ public final class Service: @unchecked Sendable {
             settings.save(paths)
             states[id] = nil
             db.forgetFolder(id, path: f.path)
-            log.write("папка убрана из Retamp: \(f.path)")
+            log.write(LogText.folderRemoved(f.path))
             restartWatcher()
             emit()
         }
@@ -206,7 +207,7 @@ public final class Service: @unchecked Sendable {
     }
 
     /// Забыть запомненные причины пропуска: при следующем обходе всё проверится заново.
-    public func forgetSkips() { q.async { [self] in db.forgetSkips(); log.write("запомненные пропуски сброшены") } }
+    public func forgetSkips() { q.async { [self] in db.forgetSkips(); log.write(LogText.skipsForgotten()) } }
 
     public func pause(for seconds: Double?) {
         change { s in
@@ -283,7 +284,7 @@ public final class Service: @unchecked Sendable {
             pausedReason = reason
             pausedFlag.set(reason != nil)
             work.isSuspended = reason != nil
-            log.write(reason.map { "пауза: \($0)" } ?? "работа продолжается")
+            log.write(reason.map { LogText.paused($0.text) } ?? LogText.resumed())
         }
         saveEventIds()
         if reason == nil {
@@ -299,7 +300,7 @@ public final class Service: @unchecked Sendable {
                 if let t = rulesChanged[f.id], now - t <= 10 { continue }
                 rulesChanged[f.id] = nil
                 guard scanning?.0 != f.id, !scans.contains(where: { $0.0 == f.id }) else { continue }
-                log.write("правила изменены, новый обход: \(f.path)")
+                log.write(LogText.rulesChanged(f.path))
                 schedule(f.id, .compress)
             }
             // Новая папка без оценки (например, добавлена в настройки вручную) — оценить один раз.
@@ -324,18 +325,18 @@ public final class Service: @unchecked Sendable {
         emit()
     }
 
-    private func currentPauseReason() -> String? {
-        if settings.paused { return "вручную" }
+    private func currentPauseReason() -> PauseReason? {
+        if settings.paused { return .manual }
         if let u = settings.pausedUntil {
             if u > Date() {
                 let df = DateFormatter(); df.dateFormat = "HH:mm"
-                return "до \(df.string(from: u))"
+                return .until(df.string(from: u))
             }
             settings.pausedUntil = nil
             settings.save(paths)
         }
-        if settings.pauseOnBattery, Self.onBattery() { return "от батареи" }
-        if gameRunning { return "идёт игра" }
+        if settings.pauseOnBattery, Self.onBattery() { return .battery }
+        if gameRunning { return .game }
         return nil
     }
 
@@ -446,7 +447,7 @@ public final class Service: @unchecked Sendable {
                 s.stats.physical -= r.saved
                 states[f.id] = s
             }
-            if !fromScan { log.write("сжат снова: \(path) \(fmtBytes(r.before)) → \(fmtBytes(r.after))") }
+            if !fromScan { log.write(LogText.recompressed(path, Bytes.text(r.before), Bytes.text(r.after))) }
         case .wouldCompress:
             break
         case .skipped(let reason):
@@ -457,7 +458,7 @@ public final class Service: @unchecked Sendable {
             } else if reason == .changed {
                 db.addPending(path, due: now + f.settle)
             }
-            if reason == .error { log.write("ошибка: \(path): \(r.detail ?? "")") }
+            if reason == .error { log.write(LogText.failed(path, r.detail ?? "")) }
         }
         emit()
     }
@@ -479,7 +480,7 @@ public final class Service: @unchecked Sendable {
         scanning = (id, kind)
         scanSeen = 0
         cancelScan = false
-        log.write("\(kind == .estimate ? "оценка" : kind == .compress ? "обход" : "распаковка"): \(f.path)")
+        log.write((kind == .estimate ? LogText.estimateStarted : kind == .compress ? .scanStarted : .decompressStarted)(f.path))
         let enabledFolders = settings.folders.filter(\.enabled)
         // Правила и исключения берём здесь, на своей очереди: обход идёт на другой.
         var o = options(for: f)
@@ -638,16 +639,16 @@ public final class Service: @unchecked Sendable {
                 case .estimate:
                     est.date = Date()
                     s.estimate = est
-                    log.write("оценка \(f.path): \(est.files) файлов, \(fmtBytes(est.physical)) → \(fmtBytes(est.expected))")
+                    log.write(LogText.estimateDone(f.path, est.files, Bytes.text(est.physical), Bytes.text(est.expected)))
                 case .compress:
                     s.stats = stats
                     s.lastFullScan = t0
                     s.rules = rules
-                    log.write("обход \(f.path): сжато файлов \(stats.compressedFiles), сэкономлено \(fmtBytes(stats.saved)), \(Int(Date().timeIntervalSince(t0))) с")
+                    log.write(LogText.scanDone(f.path, stats.compressedFiles, Bytes.text(stats.saved), Int(Date().timeIntervalSince(t0))))
                 case .decompress:
                     s.stats = FolderStats()
                     s.lastFullScan = nil
-                    log.write("распакована папка \(f.path)")
+                    log.write(LogText.decompressDone(f.path))
                 }
                 states[f.id] = s
                 db.saveFolderState(f.id, s)
@@ -672,13 +673,13 @@ public final class Service: @unchecked Sendable {
             s.state = .paused(p)
         } else if let (id, kind) = scanning, let f = settings.folders.first(where: { $0.id == id }) {
             s.state = .working
-            let verb = kind == .estimate ? "Оценка" : kind == .compress ? "Обход" : "Распаковка"
+            let verb = kind == .estimate ? tr("Estimating", "Оценка") : kind == .compress ? tr("Checking", "Обход") : tr("Decompressing", "Распаковка")
             s.activity = "\(verb) · \(f.name)"
             s.done = scanSeen
         } else if !inFlight.isEmpty || batchDone < batchTotal {
             s.state = .working
             let names = Set(inFlight.compactMap { settings.folder(for: $0)?.name })
-            s.activity = "Сжимает снова · \(names.sorted().first ?? "")"
+            s.activity = tr("Compressing again", "Сжимает снова") + " · \(names.sorted().first ?? "")"
             s.done = batchDone
             s.total = batchTotal
         }
@@ -722,8 +723,4 @@ final class Flag: @unchecked Sendable {
     private var v = false
     var value: Bool { lock.lock(); defer { lock.unlock() }; return v }
     func set(_ x: Bool) { lock.lock(); v = x; lock.unlock() }
-}
-
-public func fmtBytes(_ n: Int64) -> String {
-    ByteCountFormatter.string(fromByteCount: n, countStyle: .file)
 }

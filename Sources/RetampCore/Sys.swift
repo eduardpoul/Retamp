@@ -110,7 +110,7 @@ public enum Sys {
         case 7, 8: "LZVN"
         case 11, 12: "LZFSE"
         case 13, 14: "LZBITMAP"
-        default: "тип \(type)"
+        default: tr("type \(type)", "тип \(type)")
         }
     }
 

@@ -15,7 +15,7 @@ compressed() { (( 0x$(stat -f %Xf "$1") & 0x20 )); }
 sum() { shasum -a 256 "$1" | cut -c1-64; }
 xa() { xattr -l "$1" 2>/dev/null; }
 info() { "$BIN" info "$1"; }
-ctype() { "$BIN" info "$1" | sed -nE 's/.*: сжат [^ ]+ \(([0-9]+)\).*/\1/p'; }   # тип decmpfs: 11/12 LZFSE, 13/14 LZBITMAP
+ctype() { "$BIN" info "$1" | sed -nE 's/.*: compressed [^ ]+ \(([0-9]+)\).*/\1/p'; }   # тип decmpfs: 11/12 LZFSE, 13/14 LZBITMAP
 cloneid() { "$BIN" info "$1" | sed -E 's/.*clone ([0-9]+)×([0-9]+).*/\1 \2/'; }
 waitfor() {  # waitfor <секунд> <условие>
   local t=0
@@ -84,7 +84,7 @@ check 'grep -q "\"algorithm\" : \"lzbitmap\"" $ROOT/home/config.json' "нова�
 python3 -I -c "import json,sys; p=sys.argv[1]; c=json.load(open(p)); c['folders'][0]['algorithm']='lzvn'; del c['folders'][1]['algorithm']; json.dump(c,open(p,'w'))" $ROOT/home/config.json
 "$BIN" daemon --home $ROOT/home > $ROOT/daemon.log 2>&1 & DPID=$!
 print "== служба запущена (pid $DPID), ждём первый обход"
-waitfor 120 "grep -q 'обход $D:' $ROOT/daemon.log && grep -q 'обход $D2:' $ROOT/daemon.log" || bad "первый обход не закончился за 120 с"
+waitfor 120 "grep -q 'full check of $D:' $ROOT/daemon.log && grep -q 'full check of $D2:' $ROOT/daemon.log" || bad "первый обход не закончился за 120 с"
 sleep 2
 
 print "== после первого обхода"
@@ -148,12 +148,16 @@ check "! compressed $D/sub/b.json" "b.json распакован"
 "$BIN" daemon --home $ROOT/home >> $ROOT/daemon.log 2>&1 & DPID=$!
 waitfor 60 "compressed $D/sub/b.json" && ok "b.json сжат после перезапуска (FSEvents дослал изменение)" || bad "b.json не сжат после перезапуска"
 
-waitfor 30 "grep -q 'правила изменены, новый обход' $ROOT/daemon.log" && ok "новые правила подхвачены обходом после запуска" || bad "после смены правил нет обхода"
+waitfor 30 "grep -q 'rules changed, checking again' $ROOT/daemon.log" && ok "новые правила подхвачены обходом после запуска" || bad "после смены правил нет обхода"
 print "== остановка"
 kill -TERM $DPID; wait $DPID 2>/dev/null; DPID=
 check '[[ -z "$(ls -A $ROOT/home/work 2>/dev/null)" ]]' "рабочая папка с клон-копиями пуста"
-check '! grep -q "ошибка:" $ROOT/daemon.log' "в журнале нет ошибок"
+check '! grep -q "error:" $ROOT/daemon.log' "в журнале нет ошибок"
 "$BIN" status --home $ROOT/home
+print "== язык"
+check '"$BIN" status --home $ROOT/home | grep -q "compressed, .* saved; skipped:"' "по умолчанию английский"
+python3 -I -c "import json,sys; p=sys.argv[1]; c=json.load(open(p)); c['language']='ru'; json.dump(c,open(p,'w'))" $ROOT/home/config.json
+check '"$BIN" status --home $ROOT/home | grep -q "сжато .*, сэкономлено .*; пропущено:"' "русский — если выбран в настройках"
 
 print
 if (( FAILS == 0 )); then print "e2e ok"; else print "e2e: ошибок $FAILS (журнал службы: $ROOT/daemon.log, KEEP=1 оставляет папку)"; fi

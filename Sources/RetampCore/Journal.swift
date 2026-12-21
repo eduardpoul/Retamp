@@ -106,11 +106,11 @@ public final class Journal: @unchecked Sendable {
     /// Делает клон-копию файла и записывает журнал. Возвращает запись или текст ошибки.
     func begin(path: String, st: stat, hash: String) -> Result<JournalEntry, JournalFailure> {
         let id = FileID(st)
-        guard let dir = workDir(for: path, dev: id.dev) else { return .failure(JournalFailure(message: "нет рабочей папки на томе")) }
+        guard let dir = workDir(for: path, dev: id.dev) else { return .failure(JournalFailure(message: tr("no working folder on the volume", "нет рабочей папки на томе"))) }
         let uid = UUID().uuidString
         let backup = "\(dir)/\(uid).data"
         guard clonefile(path, backup, UInt32(CLONE_NOFOLLOW)) == 0 else {
-            return .failure(JournalFailure(message: "клон-копия: \(Sys.lastError)"))
+            return .failure(JournalFailure(message: tr("clone copy: \(Sys.lastError)", "клон-копия: \(Sys.lastError)")))
         }
         let e = JournalEntry(
             id: uid, path: path, backup: backup, dev: id.dev, ino: id.ino, size: Int64(st.st_size),
@@ -119,7 +119,7 @@ public final class Journal: @unchecked Sendable {
             hash: hash, created: Date().timeIntervalSince1970)
         guard write(e, dir: dir) else {
             unlink(backup)
-            return .failure(JournalFailure(message: "журнал: \(Sys.lastError)"))
+            return .failure(JournalFailure(message: tr("journal: \(Sys.lastError)", "журнал: \(Sys.lastError)")))
         }
         return .success(e)
     }
@@ -147,13 +147,13 @@ public final class Journal: @unchecked Sendable {
             try? FileManager.default.createDirectory(atPath: recovered, withIntermediateDirectories: true)
             let dst = "\(recovered)/\((e.path as NSString).lastPathComponent)-\(e.id)"
             if rename(e.backup, dst) != 0 { _ = copyfile(e.backup, dst, nil, copyfile_flags_t(COPYFILE_ALL)); unlink(e.backup) }
-            log("восстановление: \(e.path) пропал, копия сохранена в \(dst)")
+            log(LogText.restoreGone(e.path, dst))
             finish(e)
             return true
         }
         guard FileID(st).ino == e.ino else {
             // На месте файла уже другой файл: исходная копия не нужна.
-            log("восстановление: \(e.path) заменён другим файлом, копия удалена")
+            log(LogText.restoreReplaced(e.path))
             finish(e)
             return true
         }
@@ -178,19 +178,19 @@ public final class Journal: @unchecked Sendable {
             chmod(e.path, st.st_mode & 0o7777 | S_IWUSR)
             fd = open(e.path, O_RDWR | O_NOFOLLOW)
         }
-        guard fd >= 0 else { log("восстановление \(e.path): \(Sys.lastError), копия оставлена: \(e.backup)"); return false }
+        guard fd >= 0 else { log(LogText.restoreNoAccess(e.path, Sys.lastError, e.backup)); return false }
         let ok = FileOps.copyData(from: e.backup, into: fd)
         if let m = mode { fchmod(fd, m) }
         close(fd)
         removexattr(e.path, Sys.decmpfsName, XATTR_NOFOLLOW)
         removexattr(e.path, Sys.forkName, XATTR_NOFOLLOW)
         guard ok, FileOps.hash(path: e.path) == e.hash else {
-            log("восстановление \(e.path) не удалось, копия оставлена: \(e.backup)")
+            log(LogText.restoreFailed(e.path, e.backup))
             return false
         }
         restoreTimes(e)
         finish(e)
-        log("восстановлен из копии: \(e.path)")
+        log(LogText.restored(e.path))
         return true
     }
 

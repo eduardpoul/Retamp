@@ -18,25 +18,25 @@ public enum SkipReason: String, Codable, Sendable, CaseIterable {
 
     public var title: String {
         switch self {
-        case .notRegular: "не обычный файл"
-        case .empty: "пустой"
-        case .alreadyCompressed: "уже сжат"
-        case .immutable: "защищён флагом uchg"
-        case .resourceFork: "есть resource fork"
-        case .staleXattr: "остатки чужого сжатия"
-        case .compressedType: "уже сжатый формат"
-        case .incompressible: "не сжимается"
-        case .forkTooLarge: "сжатое больше 4 ГиБ"
-        case .open: "открыт программой"
-        case .changed: "менялся во время сжатия"
-        case .permission: "нет прав"
-        case .sharedClone: "клон другого файла"
-        case .cloneOutside: "клоны с копиями вне папок"
-        case .cooldown: "часто меняется"
-        case .recent: "изменён недавно"
-        case .excluded: "в исключениях"
-        case .bigFile: "больше 5 ГБ"
-        case .error: "ошибка"
+        case .notRegular: tr("not a regular file", "не обычный файл")
+        case .empty: tr("empty", "пустой")
+        case .alreadyCompressed: tr("already compressed", "уже сжат")
+        case .immutable: tr("locked with the uchg flag", "защищён флагом uchg")
+        case .resourceFork: tr("has a resource fork", "есть resource fork")
+        case .staleXattr: tr("leftovers of another compression", "остатки чужого сжатия")
+        case .compressedType: tr("already compressed format", "уже сжатый формат")
+        case .incompressible: tr("does not compress", "не сжимается")
+        case .forkTooLarge: tr("over 4 GiB when compressed", "сжатое больше 4 ГиБ")
+        case .open: tr("open in an app", "открыт программой")
+        case .changed: tr("changed while being compressed", "менялся во время сжатия")
+        case .permission: tr("no permission", "нет прав")
+        case .sharedClone: tr("clone of another file", "клон другого файла")
+        case .cloneOutside: tr("clones with copies outside the folders", "клоны с копиями вне папок")
+        case .cooldown: tr("changes often", "часто меняется")
+        case .recent: tr("changed recently", "изменён недавно")
+        case .excluded: tr("excluded", "в исключениях")
+        case .bigFile: tr("over 5 GB", "больше 5 ГБ")
+        case .error: tr("error", "ошибка")
         }
     }
 }
@@ -151,7 +151,7 @@ public final class Compressor: @unchecked Sendable {
             guard n == want else { return .failure(.skip(n < 0 ? .error : .changed, st, n < 0 ? Sys.lastError : nil)) }
             hasher.update(bufferPointer: UnsafeRawBufferPointer(start: b.src, count: n))
             let c = b.encode(n, o.algorithm)
-            guard c > 0 else { return .failure(.skip(.error, st, "кодек не сжал блок")) }
+            guard c > 0 else { return .failure(.skip(.error, st, tr("the codec did not compress a block", "кодек не сжал блок"))) }
             a.sizes.append(UInt32(c))
             a.payload += UInt64(c)
             if a.kept != nil {
@@ -181,7 +181,7 @@ public final class Compressor: @unchecked Sendable {
     // MARK: Вход
 
     public func compress(_ path: String, _ o: Options = Options()) -> Outcome {
-        guard let st = Sys.lstat(path) else { return .skip(.error, nil, "нет файла") }
+        guard let st = Sys.lstat(path) else { return .skip(.error, nil, tr("no such file", "нет файла")) }
         if let out = precheck(path, st, o) { return out }
         let b = BufferPool.shared.get()
         defer { BufferPool.shared.put(b) }
@@ -260,15 +260,15 @@ public final class Compressor: @unchecked Sendable {
         // Точка невозврата: данные уходят, остаётся сжатая копия в атрибутах и клон-копия в рабочей папке.
         var failure: String?
         if ftruncate(fd, 0) != 0 {
-            failure = "обрезка: \(Sys.lastError)"
+            failure = tr("truncating: \(Sys.lastError)", "обрезка: \(Sys.lastError)")
         } else {
             do { try hook?("truncate") } catch {
                 // Изображаем сбой: файл остаётся как есть до восстановления по журналу.
                 if let m = restoreMode { fchmod(fd, m) }
                 close(fd); closed = true
-                return .skip(.error, st, "прервано после обрезки")
+                return .skip(.error, st, tr("interrupted after truncating", "прервано после обрезки"))
             }
-            if fchflags(fd, st.st_flags | Sys.compressedFlag) != 0 { failure = "флаг сжатия: \(Sys.lastError)" }
+            if fchflags(fd, st.st_flags | Sys.compressedFlag) != 0 { failure = tr("compression flag: \(Sys.lastError)", "флаг сжатия: \(Sys.lastError)") }
         }
         if let failure {
             // Вернуть данные из копии в тот же файл.
@@ -276,24 +276,24 @@ public final class Compressor: @unchecked Sendable {
             dropXattrs()
             _ = Sys.setTimes(fd: fd, atime: st.st_atimespec, mtime: st.st_mtimespec)
             if back { journal.finish(entry) }
-            return .skip(.error, st, failure + (back ? "" : "; копия оставлена: \(entry.backup)"))
+            return .skip(.error, st, failure + (back ? "" : tr("; the copy is kept: \(entry.backup)", "; копия оставлена: \(entry.backup)")))
         }
         _ = Sys.setTimes(fd: fd, atime: st.st_atimespec, mtime: st.st_mtimespec)
         if let m = restoreMode { fchmod(fd, m) }
         close(fd); closed = true
 
         if let hook {
-            do { try hook("flag") } catch { return .skip(.error, st, "прервано после флага") }
+            do { try hook("flag") } catch { return .skip(.error, st, tr("interrupted after setting the flag", "прервано после флага")) }
         }
 
         // Проверка: читает ядро, распаковывая файл.
         guard let now = Sys.lstat(path), Sys.isCompressed(now), now.st_size == st.st_size else {
             _ = journal.restore(entry)
-            return .skip(.error, st, "после записи файл не выглядит сжатым — восстановлен")
+            return .skip(.error, st, tr("the file did not look compressed after writing, restored", "после записи файл не выглядит сжатым — восстановлен"))
         }
         if o.verify, FileOps.hash(path: path, buffers: b) != a.hash {
             _ = journal.restore(entry)
-            return .skip(.error, st, "сверка не сошлась — файл восстановлен из копии")
+            return .skip(.error, st, tr("verification failed, the file was restored from the copy", "сверка не сошлась — файл восстановлен из копии"))
         }
         journal.finish(entry)
         return Outcome(kind: .compressed, logical: Int64(st.st_size), before: Sys.physical(st), after: Sys.physical(now))
@@ -332,7 +332,7 @@ public final class Compressor: @unchecked Sendable {
             guard n == want else { throw Stop(outcome: .skip(.changed, st)) }
             hasher.update(bufferPointer: UnsafeRawBufferPointer(start: b.src, count: n))
             let c = b.encode(n, o.algorithm)
-            guard c == Int(expect) else { throw Stop(outcome: .skip(.changed, st, "блок \(i) сжался иначе")) }
+            guard c == Int(expect) else { throw Stop(outcome: .skip(.changed, st, tr("block \(i) compressed differently", "блок \(i) сжался иначе"))) }
             if fill + c > Buffers.ioSize {
                 try put(b.io, fill)
                 fill = 0
@@ -349,7 +349,7 @@ public final class Compressor: @unchecked Sendable {
 
     /// Распаковывает файл на месте: открытие на запись заставляет ядро записать данные обратно. Даты остаются.
     public func decompress(_ path: String) -> Outcome {
-        guard let st = Sys.lstat(path) else { return .skip(.error, nil, "нет файла") }
+        guard let st = Sys.lstat(path) else { return .skip(.error, nil, tr("no such file", "нет файла")) }
         guard Sys.isRegular(st), Sys.isCompressed(st) else { return .skip(.notRegular, st) }
         if openFiles.current().contains(FileID(st)) { return .skip(.open, st) }
         var fd = open(path, O_RDWR | O_NOFOLLOW)
@@ -364,7 +364,7 @@ public final class Compressor: @unchecked Sendable {
         if let m = mode { fchmod(fd, m) }
         close(fd)
         guard let now = Sys.lstat(path) else { return .skip(.error, st) }
-        if Sys.isCompressed(now) { return .skip(.error, st, "ядро не распаковало") }
+        if Sys.isCompressed(now) { return .skip(.error, st, tr("the kernel did not decompress it", "ядро не распаковало")) }
         return Outcome(kind: .compressed, logical: Int64(st.st_size), before: Sys.physical(st), after: Sys.physical(now))
     }
 }

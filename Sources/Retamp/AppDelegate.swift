@@ -36,7 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // Не NSApp.terminate: открытый лист или диалог его блокирует.
         term.setEventHandler { [weak self] in
             self?.service.stop()
-            self?.service.log.write("Retamp остановлен")
+            self?.service.log.write(LogText.stopped())
             exit(0)
         }
         term.resume()
@@ -102,6 +102,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSApp.activate()
     }
 
+    /// Язык выбран в настройках: меню, значок и открытые окна сразу переходят на него.
+    func languageChanged() {
+        UserDefaults.standard.set([L10n.language.rawValue], forKey: "AppleLanguages")
+        NSApp.mainMenu = makeMainMenu()
+        status.update(service.snapshot())
+        model?.languageChanged()
+        // Окно настроек собрано из готовых заголовков — открываем его заново на том же месте.
+        guard let old = settingsWC, let frame = old.window?.frame else { return }
+        old.onClose = nil
+        settingsWC = nil
+        showSettings()
+        settingsWC?.window?.setFrameTopLeftPoint(NSPoint(x: frame.minX, y: frame.maxY))
+        old.close()
+    }
+
     func addFolder() {
         showMain()
         model?.addFolder()
@@ -146,7 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard mainWindow == nil, settingsWC == nil, windowWasOpened else { return }
         guard service.isIdle else { scheduleLeanRelaunch(after: 30); return }
         service.stop()
-        service.log.write("перезапуск без окна, чтобы освободить память")
+        service.log.write(LogText.leanRelaunch())
         let cfg = NSWorkspace.OpenConfiguration()
         cfg.createsNewApplicationInstance = true
         cfg.activates = false
@@ -156,7 +171,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: cfg) { [weak self] _, error in
             DispatchQueue.main.async {
                 if error == nil { exit(0) }
-                self?.service.log.write("перезапуск не удался: \(error!.localizedDescription)")
+                self?.service.log.write(LogText.relaunchFailed(error!.localizedDescription))
                 self?.service.start()
             }
         }
@@ -178,7 +193,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc func menuLog() { showMain(page: .log) }
     @objc func menuAbout() {
         NSApp.orderFrontStandardAboutPanel(options: [
-            .credits: NSAttributedString(string: "Держит выбранные папки сжатыми прозрачным сжатием APFS.",
+            .credits: NSAttributedString(string: tr("Keeps the folders you choose compressed with APFS transparent compression.", "Держит выбранные папки сжатыми прозрачным сжатием APFS."),
                                          attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor]),
         ])
         NSApp.activate()
@@ -200,45 +215,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return i
         }
         sub("Retamp", [
-            item("О программе Retamp", #selector(menuAbout), target: self),
+            item(tr("About Retamp", "О программе Retamp"), #selector(menuAbout), target: self),
             .separator(),
-            item("Настройки…", #selector(menuSettings), ",", target: self),
+            item(tr("Settings…", "Настройки…"), #selector(menuSettings), ",", target: self),
             .separator(),
-            item("Скрыть Retamp", #selector(NSApplication.hide(_:)), "h", target: NSApp),
-            item("Скрыть остальные", #selector(NSApplication.hideOtherApplications(_:)), "h", mods: [.command, .option], target: NSApp),
-            item("Показать все", #selector(NSApplication.unhideAllApplications(_:)), target: NSApp),
+            item(tr("Hide Retamp", "Скрыть Retamp"), #selector(NSApplication.hide(_:)), "h", target: NSApp),
+            item(tr("Hide Others", "Скрыть остальные"), #selector(NSApplication.hideOtherApplications(_:)), "h", mods: [.command, .option], target: NSApp),
+            item(tr("Show All", "Показать все"), #selector(NSApplication.unhideAllApplications(_:)), target: NSApp),
             .separator(),
-            item("Выйти из Retamp", #selector(NSApplication.terminate(_:)), "q", target: NSApp),
+            item(tr("Quit Retamp", "Выйти из Retamp"), #selector(NSApplication.terminate(_:)), "q", target: NSApp),
         ])
-        sub("Файл", [
-            item("Добавить папку…", #selector(menuAdd), "o", target: self),
+        sub(tr("File", "Файл"), [
+            item(tr("Add Folder…", "Добавить папку…"), #selector(menuAdd), "o", target: self),
             .separator(),
-            item("Закрыть", #selector(NSWindow.performClose(_:)), "w"),
+            item(tr("Close", "Закрыть"), #selector(NSWindow.performClose(_:)), "w"),
         ])
-        sub("Правка", [
-            item("Отменить", Selector(("undo:")), "z"),
-            item("Повторить", Selector(("redo:")), "z", mods: [.command, .shift]),
+        sub(tr("Edit", "Правка"), [
+            item(tr("Undo", "Отменить"), Selector(("undo:")), "z"),
+            item(tr("Redo", "Повторить"), Selector(("redo:")), "z", mods: [.command, .shift]),
             .separator(),
-            item("Вырезать", #selector(NSText.cut(_:)), "x"),
-            item("Скопировать", #selector(NSText.copy(_:)), "c"),
-            item("Вставить", #selector(NSText.paste(_:)), "v"),
-            item("Выбрать все", #selector(NSText.selectAll(_:)), "a"),
+            item(tr("Cut", "Вырезать"), #selector(NSText.cut(_:)), "x"),
+            item(tr("Copy", "Скопировать"), #selector(NSText.copy(_:)), "c"),
+            item(tr("Paste", "Вставить"), #selector(NSText.paste(_:)), "v"),
+            item(tr("Select All", "Выбрать все"), #selector(NSText.selectAll(_:)), "a"),
         ])
-        sub("Папка", [
-            item("Проверить сейчас", #selector(menuCheck), "r", target: self),
-            item("Пауза или продолжить", #selector(menuPause), "p", mods: [.command, .option], target: self),
-            item("Показать в Finder", #selector(menuReveal), "r", mods: [.command, .shift], target: self),
+        sub(tr("Folder", "Папка"), [
+            item(tr("Check Now", "Проверить сейчас"), #selector(menuCheck), "r", target: self),
+            item(tr("Pause or Resume", "Пауза или продолжить"), #selector(menuPause), "p", mods: [.command, .option], target: self),
+            item(tr("Show in Finder", "Показать в Finder"), #selector(menuReveal), "r", mods: [.command, .shift], target: self),
         ])
-        sub("Вид", [
-            item("Обзор", #selector(menuOverview), "1", target: self),
-            item("Журнал", #selector(menuLog), "2", target: self),
+        sub(tr("View", "Вид"), [
+            item(tr("Overview", "Обзор"), #selector(menuOverview), "1", target: self),
+            item(tr("Log", "Журнал"), #selector(menuLog), "2", target: self),
             .separator(),
-            item("Показать или скрыть боковую панель", #selector(NSSplitViewController.toggleSidebar(_:)), "s", mods: [.command, .control]),
+            item(tr("Toggle Sidebar", "Показать или скрыть боковую панель"), #selector(NSSplitViewController.toggleSidebar(_:)), "s", mods: [.command, .control]),
         ])
-        let window = NSMenuItem(title: "Окно", action: nil, keyEquivalent: "")
-        let wm = NSMenu(title: "Окно")
-        wm.addItem(item("Свернуть", #selector(NSWindow.performMiniaturize(_:)), "m"))
-        wm.addItem(item("Увеличить", #selector(NSWindow.performZoom(_:))))
+        let window = NSMenuItem(title: tr("Window", "Окно"), action: nil, keyEquivalent: "")
+        let wm = NSMenu(title: tr("Window", "Окно"))
+        wm.addItem(item(tr("Minimize", "Свернуть"), #selector(NSWindow.performMiniaturize(_:)), "m"))
+        wm.addItem(item(tr("Zoom", "Увеличить"), #selector(NSWindow.performZoom(_:))))
         window.submenu = wm
         main.addItem(window)
         NSApp.windowsMenu = wm

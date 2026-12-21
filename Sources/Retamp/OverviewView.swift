@@ -9,7 +9,7 @@ struct OverviewView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Hero()
                 if !model.folders.isEmpty {
-                    Text("Папки").font(.title3.bold()).padding(.top, 30).padding(.bottom, 4)
+                    Text(tr("Folders", "Папки")).font(.title3.bold()).padding(.top, 30).padding(.bottom, 4)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 18) {
                             ForEach(model.folders) { f in FolderCard(folder: f) }
@@ -30,7 +30,7 @@ struct OverviewView: View {
             .padding(.bottom, 32)
         }
         .background { AmbientBackground().backgroundExtensionEffect() }
-        .navigationTitle("Обзор")
+        .navigationTitle(tr("Overview", "Обзор"))
         .navigationSubtitle(model.statusLine)
         .toolbar { MainToolbar(model: model) }
     }
@@ -57,18 +57,18 @@ private struct Hero: View {
 
     func text(_ num: String, _ unit: String, _ folders: Int, _ files: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Сэкономлено на дисках").font(.headline).foregroundStyle(.secondary)
+            Text(tr("Saved on your disks", "Сэкономлено на дисках")).font(.headline).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(num).font(.system(size: 64, weight: .bold)).monospacedDigit()
                 Text(unit).font(.system(size: 32, weight: .semibold)).foregroundStyle(.secondary)
             }
             if folders == 0 {
-                Text("Добавьте папку: Retamp оценит её и покажет, сколько освободится.").foregroundStyle(.secondary)
+                Text(tr("Add a folder. Retamp will estimate it and show how much space it can free.", "Добавьте папку: Retamp оценит её и покажет, сколько освободится.")).foregroundStyle(.secondary)
             } else {
-                Text("\(folders) \(Fmt.plural(folders, "папка", "папки", "папок")) · \(Fmt.files(files)) сжато")
+                Text(tr("\(Fmt.folders(folders)) · \(Fmt.files(files)) compressed", "\(Fmt.folders(folders)) · \(Fmt.files(files)) сжато"))
                     .foregroundStyle(.secondary)
                 if let f = model.folders.first(where: \.config.enabled) {
-                    Text("Изменённые файлы сжимаются снова через \(Fmt.duration(f.config.settle)) покоя.")
+                    Text(tr("Changed files are compressed again after \(Fmt.duration(f.config.settle)) of quiet.", "Изменённые файлы сжимаются снова через \(Fmt.duration(f.config.settle)) покоя."))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -99,10 +99,10 @@ private struct Waffle: View {
             }
             .accessibilityHidden(true)
             FlowLegend(items: enabled.map { ($0.config.name + " " + Fmt.split($0.state.stats.saved).0, model.color($0.id)) },
-                       note: "1 квадрат = \(Fmt.bytes(unit))")
+                       note: tr("1 square = \(Fmt.bytes(unit))", "1 квадрат = \(Fmt.bytes(unit))"))
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Сэкономлено по папкам, один квадрат — \(Fmt.bytes(unit))")
+        .accessibilityLabel(tr("Saved per folder, one square is \(Fmt.bytes(unit))", "Сэкономлено по папкам, один квадрат — \(Fmt.bytes(unit))"))
     }
 
     /// Круглый объём квадрата, чтобы квадратов было не больше 65.
@@ -174,9 +174,9 @@ private struct FolderCard: View {
     }
 
     var stateText: String {
-        if let b = folder.busy { return b == .estimate ? "Оценка…" : b == .compress ? "Обход…" : "Распаковка…" }
-        if !folder.config.enabled { return folder.state.stats.compressedFiles > 0 ? "Не следит" : "Новая" }
-        return "Следит"
+        if let b = folder.busy { return b == .estimate ? tr("Estimating…", "Оценка…") : b == .compress ? tr("Checking…", "Обход…") : tr("Decompressing…", "Распаковка…") }
+        if !folder.config.enabled { return folder.state.stats.compressedFiles > 0 ? tr("Not Watching", "Не следит") : tr("New", "Новая") }
+        return tr("Watching", "Следит")
     }
 
     var stateColor: Color { folder.config.enabled ? Palette.ok : Palette.new }
@@ -184,7 +184,7 @@ private struct FolderCard: View {
     var waiting: Int { folder.state.stats.skipped[SkipReason.recent.rawValue] ?? 0 }
 
     var big: String {
-        if folder.config.enabled, folder.state.stats.saved == 0, waiting > 0 { return "Ждёт" }
+        if folder.config.enabled, folder.state.stats.saved == 0, waiting > 0 { return tr("Waiting", "Ждёт") }
         if folder.config.enabled { return "−" + Fmt.bytes(folder.state.stats.saved) }
         if let e = folder.state.estimate { return "≈ −" + Fmt.bytes(e.saving) }
         return "…"
@@ -192,10 +192,10 @@ private struct FolderCard: View {
 
     var under: String {
         let s = folder.state.stats
-        if folder.config.enabled, s.saved == 0, waiting > 0 { return "\(Fmt.files(waiting)) ждут паузы после изменения" }
+        if folder.config.enabled, s.saved == 0, waiting > 0 { return tr("\(Fmt.files(waiting)) waiting after a change", "\(Fmt.files(waiting)) ждут паузы после изменения") }
         if folder.config.enabled { return "\(Fmt.bytes(s.physical + s.saved)) → \(Fmt.bytes(s.physical)) · \(Fmt.files(s.compressedFiles))" }
-        if let e = folder.state.estimate { return "оценка: \(Fmt.bytes(e.physical)) → \(Fmt.bytes(e.expected))" }
-        return "оценивается"
+        if let e = folder.state.estimate { return tr("estimate: \(Fmt.bytes(e.physical)) → \(Fmt.bytes(e.expected))", "оценка: \(Fmt.bytes(e.physical)) → \(Fmt.bytes(e.expected))") }
+        return tr("being estimated", "оценивается")
     }
 }
 
@@ -204,18 +204,18 @@ private struct NowBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Сейчас").font(.title3.bold())
+            Text(tr("Now", "Сейчас")).font(.title3.bold())
             VStack(alignment: .leading, spacing: 4) {
                 switch model.snap.state {
                 case .paused(let why):
-                    Label("Пауза: \(why)", systemImage: "pause.circle").font(.body.weight(.semibold))
-                    Text("Изменённые файлы подождут: \(model.snap.pending)").foregroundStyle(.secondary)
+                    Label(tr("Paused: \(why.text)", "Пауза: \(why.text)"), systemImage: "pause.circle").font(.body.weight(.semibold))
+                    Text(tr("Changed files waiting: \(model.snap.pending)", "Изменённые файлы подождут: \(model.snap.pending)")).foregroundStyle(.secondary)
                 case .working:
                     HStack {
-                        Text(model.snap.activity ?? "Работает").font(.body.weight(.semibold))
+                        Text(model.snap.activity ?? tr("Working", "Работает")).font(.body.weight(.semibold))
                         Spacer()
                         if model.snap.total > 0 {
-                            Text("\(model.snap.done) из \(model.snap.total)").foregroundStyle(.secondary).monospacedDigit()
+                            Text(tr("\(model.snap.done) of \(model.snap.total)", "\(model.snap.done) из \(model.snap.total)")).foregroundStyle(.secondary).monospacedDigit()
                         } else if model.snap.done > 0 {
                             Text(Fmt.files(model.snap.done)).foregroundStyle(.secondary).monospacedDigit()
                         }
@@ -226,11 +226,11 @@ private struct NowBox: View {
                         ProgressView().progressViewStyle(.linear).padding(.top, 8)
                     }
                 case .idle:
-                    Text(model.snap.pending > 0 ? "Ждут паузы после изменения: \(Fmt.files(model.snap.pending))" : "Всё сжато")
+                    Text(model.snap.pending > 0 ? tr("Waiting after a change: \(Fmt.files(model.snap.pending))", "Ждут паузы после изменения: \(Fmt.files(model.snap.pending))") : tr("Everything is compressed", "Всё сжато"))
                         .font(.body.weight(.semibold))
                 }
                 if let next = model.snap.nextScan {
-                    Label("Полный обход \(next.name) — \(Fmt.weekdayTime(next.date))", systemImage: "clock")
+                    Label(tr("Full check of \(next.name): \(Fmt.weekdayTime(next.date))", "Полный обход \(next.name) — \(Fmt.weekdayTime(next.date))"), systemImage: "clock")
                         .foregroundStyle(.secondary).padding(.top, 10)
                 }
             }
@@ -247,16 +247,16 @@ private struct RecentBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Недавно").font(.title3.bold())
+            Text(tr("Recent", "Недавно")).font(.title3.bold())
             VStack(spacing: 0) {
                 let lines = Array(model.recent.prefix(5))
                 if lines.isEmpty {
-                    Text("Пока ничего").foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(16)
+                    Text(tr("Nothing yet", "Пока ничего")).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(16)
                 }
                 ForEach(Array(lines.enumerated()), id: \.element.id) { i, l in
                     if i > 0 { Divider().opacity(0.5) }
                     HStack(spacing: 12) {
-                        Text(l.time).foregroundStyle(.secondary).monospacedDigit().frame(width: 44, alignment: .leading)
+                        Text(l.time).foregroundStyle(.secondary).monospacedDigit().lineLimit(1).fixedSize().frame(minWidth: 44, alignment: .leading)
                         Text(l.text).lineLimit(1).truncationMode(.middle)
                         Spacer(minLength: 6)
                         Text(l.tag).font(.caption.weight(.semibold)).foregroundStyle(l.color)

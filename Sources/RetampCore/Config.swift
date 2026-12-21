@@ -190,6 +190,8 @@ public struct Settings: Codable, Sendable {
     public var globalExcludes = ExcludeSet.globalDefaults
     /// Сжимать ли файлы больше 5 ГБ (папка может решить иначе).
     public var compressBigFiles = true
+    /// Язык программы; в настройках до 0.1.9 его нет — значит, английский.
+    public var language = Language.en
 
     public static let bigFileLimit: Int64 = 5_000_000_000
 
@@ -206,6 +208,7 @@ public struct Settings: Codable, Sendable {
         showMenuBarIcon = try c.decodeIfPresent(Bool.self, forKey: .showMenuBarIcon) ?? true
         globalExcludes = try c.decodeIfPresent(ExcludeSet.self, forKey: .globalExcludes) ?? .globalDefaults
         compressBigFiles = try c.decodeIfPresent(Bool.self, forKey: .compressBigFiles) ?? true
+        language = (try? c.decodeIfPresent(Language.self, forKey: .language)) ?? .en
     }
 
     /// Можно ли сжимать в этой папке файлы больше 5 ГБ.

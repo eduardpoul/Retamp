@@ -341,6 +341,29 @@ public enum SelfTest {
         fresh.algorithm = .lzfse
         check(Settings().rules(for: fresh) == rules, "смена алгоритма не меняет правил обхода")
 
+        // 15. Два языка: по умолчанию английский, запись журнала узнаётся на любом и показывается на выбранном.
+        section("языки")
+        let was = L10n.language
+        check(Settings().language == .en && (try? JSONDecoder().decode(Settings.self, from: Data("{}".utf8)))?.language == .en, "без выбора — английский")
+        let paths = ["/Users/x/a b/файл: 1.txt", "2.5 KB"]
+        for kind in LogText.allCases {
+            let n = (0..<4).filter { kind.pair.en.contains("{\($0)") }.count
+            for (from, to) in [(Language.en, Language.ru), (.ru, .en)] {
+                func args() -> [String] {
+                    if kind == .paused { return [PauseReason.until("18:30").text] }
+                    return (0..<n).map { kind.pair.en.contains("{\($0)s}") ? Bytes.text(1_250_000_000) : $0 == 0 ? paths[0] : "7" }
+                }
+                L10n.language = from; let line = kind.text(args())
+                L10n.language = to; let want = kind.text(args())
+                check(LogText.localized(line) == want, "\(line) → \(LogText.localized(line)), ждали \(want)")
+            }
+        }
+        L10n.language = .en
+        check(LogText.localized("обход /Users/x/Dev: сжато файлов 340569, сэкономлено 40,83 ГБ, 22 с") == "full check of /Users/x/Dev: 340569 files compressed, 40.83\u{a0}GB saved, 22 s", "старая запись: обход")
+        check(LogText.localized("Tamp остановлен") == "Retamp stopped" && LogText.localized("пауза: идёт игра") == "paused: a game is running", "старое имя и причина паузы")
+        check(LogText.localized("что-то незнакомое") == "что-то незнакомое", "незнакомая запись остаётся как есть")
+        L10n.language = was
+
         o = Compressor.Options()
         try? fm.removeItem(atPath: base)
         out(failures == 0 ? "selftest ok" : "selftest: \(failures) ошибок")
