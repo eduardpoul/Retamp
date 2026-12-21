@@ -1,71 +1,142 @@
-# Retamp
+<p align="center">
+  <img src="docs/images/icon.png" alt="" width="128">
+</p>
 
-Держит выбранные папки сжатыми прозрачным сжатием APFS (decmpfs). Файл, в который что-то записали, macOS хранит несжатым; Retamp замечает это и сжимает его снова, когда файл «отлежится».
+<h1 align="center">Retamp</h1>
 
-- Сборка: `./build.sh`, установка в «Программы»: `./build.sh install` (версия +0.0.1 при каждой установке, файл `VERSION`). При каждой сборке идёт самопроверка движка (`Retamp selftest`) на временной папке.
-- Сборка без `install` получает идентификатор `local.retamp.dev`: две копии с одним id сбивают запуск при входе.
-- Сквозная проверка службы на временной папке: `tests/e2e.sh` (около 3 минут). Настоящие папки и настройки она не трогает.
-- Макет интерфейса (утверждён 20 декабря 2026): `design/mockup/` — исходники холста, сам холст: https://claude.ai/artifact/1RJuTycQty2YQQeHUDPFsN.
+<p align="center">
+  A macOS menu bar app that keeps the folders you choose compressed on disk.<br>
+  Files stay where they are and open as usual. They just take less space.
+</p>
 
-## Как устроено
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#how-much-it-saves">How much it saves</a> ·
+  <a href="#is-it-safe">Is it safe</a> ·
+  <a href="#command-line">Command line</a> ·
+  <a href="docs/ARCHITECTURE.md">How it works inside</a>
+</p>
 
-- **Значок в строке меню** — обычное меню (по HIG, не панель): сколько сэкономлено, что идёт сейчас, «Проверить сейчас», «Пауза», папки, «Открыть Retamp», «Настройки…». Пока открыто окно, у Retamp есть значок в Dock и меню приложения; окно закрыто — остаётся только значок.
-- **Окно** в стиле Apple TV: стеклянная боковая панель, «Обзор» (итог и «вафля» — один квадрат = фиксированный объём, цвет = папка; полка карточек папок; «Сейчас» и «Недавно»), страница папки (итоги, правила, «Не сжато и почему»), журнал. Внизу боковой панели — «Настройки», то же окно, что по ⌘,. Кнопка «Проверить сейчас» показывает ход: стрелка крутится, пока идёт обход, часы — ждёт конца паузы, галочка — готово (3 с). Новая папка сначала только **оценивается** (каждый файл сжимается в памяти и отбрасывается, на диск ничего не пишется); сжатие начинается после кнопки «Сжать и следить».
-- **Наблюдение**: FSEvents по папкам, событие кладёт файл в очередь с паузой «через сколько после последнего изменения сжимать снова» (по умолчанию 10 минут). Номер события сохраняется, поэтому изменения, сделанные пока Retamp не работал, система досылает при запуске. Плюс полный обход по расписанию папки (по умолчанию раз в неделю).
-- **Пропускает**: открытые и отображённые в память файлы (libproc, все программы пользователя), флаг `uchg`, настоящие resource fork, несжимаемые (сжатое больше 95 %) и уже сжатые форматы (jpg, mp4, zip…), файлы, сжатое у которых не влезает в 4 ГиБ, исключения и, если так решено, файлы больше 5 ГБ. Файлы, которые снова и снова оказываются распакованными, получают растущую паузу.
-- **Исключения** — три списка: расширения (`mp4`), имена файлов с масками (`.DS_Store`, `*-wal`), папки (`bin` — имя на любом уровне, `Games/cache` — путь внутри папки, `/cache` — только наверху). Общие для всех папок — «Настройки → Правила», свои — на странице папки («Исключения → Изменить…»), там же можно отключить общие. По умолчанию общие: `bin`, `obj`, `build`, `.build`, `DerivedData`, базы SQLite и их журналы, `lock`, `.DS_Store`. Уже сжатые файлы в исключённых папках остаются сжатыми и входят в итоги, Retamp их просто больше не трогает.
-- **Файлы больше 5 ГБ** — общая настройка «сжимать или нет» и своё решение у каждой папки. Правила последнего обхода запоминаются; сменились (в окне или при обновлении Retamp) — папка проходится заново.
-- **Паузы**: от батареи (по умолчанию ждёт сети), во время игры Windows (любая программа `.exe` в Wine, кроме Steam, его помощников и лаунчеров — фоновый Steam паузу не включает), вручную.
+<p align="center">
+  <img src="docs/images/overview.png" alt="The Retamp overview: 40.8 GB saved in one folder, a grid where each square is one gigabyte, the folder card, and Retamp waiting while a game is running" width="900">
+</p>
 
-## Движок (`Sources/RetampCore`)
+macOS can compress files transparently: the name, the location and the size in Finder stay the
+same, any app reads the file as usual, and the system unpacks it on the fly. Apple ships many of
+its own files this way. The catch is that a file goes back to full size as soon as something
+writes to it, so a folder you compress once slowly grows back.
 
-Свой, на Swift, без applesauce. Файл сжимается **на месте**: тот же inode, жёсткие ссылки, все xattrs (`com.apple.quarantine` с именем программы, `com.apple.provenance`), mtime и дата создания; меняется только ctime. Проверено на macOS 27.3.
+Retamp watches the folder and compresses changed files again once they have been quiet for a
+while. *To tamp* is to press down firmly; Retamp does it again and again.
 
-1. Чтение и сжатие в памяти блоками по 64 КиБ (LZBITMAP или LZFSE через libcompression), SHA-256 исходника. До 2 МиБ сжатого держится в памяти, больше — при записи сжимается заново (второй проход, размеры блоков сверяются).
-2. Решение: сжатое ≤ 95 % и занимает меньше; иначе файл не трогается вовсе (ничего не пишется).
-3. Клон-копия файла (`clonefile`, места почти не занимает) и запись в журнале `work/<id>.json`.
-4. `com.apple.decmpfs` (тип 14 у LZBITMAP, 12 у LZFSE; у маленьких файлов данные внутри атрибута — 13 и 11) и `com.apple.ResourceFork` (таблица смещений u32 + блоки). Запись fork меняет mtime — после неё сравниваются inode, размер и флаг.
-5. `ftruncate(0)`, `fchflags(UF_COMPRESSED)`, даты на место.
-6. Чтение через ядро и сверка хэша; не сошлось — файл возвращается из клон-копии. После сбоя посреди записи журнал при запуске доделывает или откатывает.
+## What it does
 
-Файлы больше 4 ГиБ сжимаются, если сжатое меньше 4 ГиБ (ограничение — 32-битные смещения и `position` у `setxattr`, а не ядро: файл 4,5 ГиБ проверен). Новые LZRAVEN/LZMESH из macOS 27 ядро как decmpfs не читает (типы 13–40 проверены).
+- **Compresses again after changes.** By default 10 minutes after the last write, plus a full
+  pass once a week for anything the watching missed.
+- **Estimates first.** A new folder is only measured: files are compressed in memory and thrown
+  away. Nothing on disk changes until you press the button.
+- **Stays out of the way.** It waits on battery power and while a Windows game is running under
+  Wine, and it can be paused by hand.
+- **Leaves files in use alone.** Open and memory-mapped files are skipped and picked up later.
+- **Knows what not to touch.** Photos, video and archives are already compressed. Build folders
+  (`bin`, `obj`, `build`, `.build`, `DerivedData`), SQLite databases and lock files are excluded
+  by default, and you can add your own rules for all folders or for one.
+- **Handles APFS clones.** Compressing one of several clones would take more space, not less, so
+  a clone family is compressed together or left alone.
+- **Is light.** With the window closed it takes about 10–16 MB of memory, whatever the folder size.
 
-**Клоны APFS.** Сжать один клон — значит занять больше места (остальные держат старые блоки). Retamp находит семьи по `ATTR_CMNEXT_CLONEID` / `CLONE_REFCNT`; если все члены семьи в папках под наблюдением, сжимает один, остальных заменяет его клонами и возвращает каждому свои xattrs, права, флаги и даты (у них меняется inode). Семьи с членами вне папок пропускаются.
+<p align="center">
+  <img src="docs/images/folder.png" alt="A folder page: size before and after, the folder's rules, and the list of what was not compressed and why" width="900">
+</p>
 
-**Алгоритмы.** У папки на выбор два; новая получает LZBITMAP. Замеры 21 декабря 2026 (macOS 27.3, M5 Pro, блоки по 64 КиБ, один поток; чтение — через ядро, сжатые данные уже в кэше):
+Each folder has its own page: how much it took and takes now, its rules, and what was left
+uncompressed and why.
 
-| | Остаётся: код, JSON, библиотеки | Остаётся: архивы игр | Чтение | Чтение: архивы игр | Сжатие |
-|---|---|---|---|---|---|
-| **LZBITMAP** (по умолчанию) | 31 % | 83 % | 4,0 ГБ/с | 3,5 ГБ/с | ~500 МБ/с |
-| **LZFSE** | 27 % | 78 % | 1,8 ГБ/с | 1,0 ГБ/с | ~230 МБ/с |
+## How much it saves
 
-LZVN был вторым вариантом до 0.1.4 включительно: он медленнее LZBITMAP, сжимает почти так же и вызывался через недокументированный номер 0x900. LZBITMAP — официальный (`COMPRESSION_LZBITMAP`, macOS 12+), в нём Apple хранит системные cryptex и Safari. Настройки со значением `lzvn` переходят на LZBITMAP, папки без указанного алгоритма остаются на LZFSE.
+It depends on the files. The folder in the screenshots, full of code and data, went
+from 86.1 GB to 45.3 GB. Code, JSON and libraries shrink several times over, game archives a
+little, and video not at all.
 
-Смена алгоритма действует на файлы, которые сжимаются после неё. Уже сжатое — LZFSE, LZVN, zlib — считается сжатым и не пересжимается: ядро читает все эти типы. Блок, который не уменьшился, хранится так, как его вернул кодек (+22 байта на 64 КиБ).
+There are two algorithms to choose from, per folder:
 
-**Чего стоит сжатие** (замеры 20 декабря 2026, M5 Pro): холодное чтение LZFSE 1–1,3 ГБ/с на поток против 10–14 у несжатых, около 1 с процессора на ГБ. Для кода и данных незаметно, для игр с большими архивами — заметно.
+| | Space left: code, JSON, libraries | Space left: game archives | Read | Compress |
+|---|---|---|---|---|
+| **LZBITMAP** (default) | 31% | 83% | 4.0 GB/s | ~500 MB/s |
+| **LZFSE** | 27% | 78% | 1.8 GB/s | ~230 MB/s |
 
-## Память
+<sub>One thread, M5 Pro, macOS 27.3, compressed data already in the file cache.</sub>
 
-- Служба без окна: около 10–16 МБ, не растёт с размером папки (на 20 000 файлах — 12 МБ). Списки (очередь изменённых, причины пропуска, клоны, частота изменений) лежат в SQLite `state.sqlite`, не в памяти; обход папки потоковый, с пулом autorelease на файл.
-- С открытым окном — около 50 МБ. После закрытия SwiftUI оставляет ~30 МБ (кэши и дыры в куче), поэтому через 30 с покоя без окон Retamp сам перезапускается в режиме «только значок» (снова ~16 МБ). Перед этим служба полностью останавливается.
+The cost is processor time on reading. It does not show on code and small files. The first read
+of a file of several gigabytes is noticeably slower than without compression.
 
-## Командная строка
+## Is it safe
 
+Retamp rewrites your files in place, so this part gets the most care:
+
+1. The file is hashed, and an instant APFS clone of it is kept next to a journal entry.
+2. The compressed data is written. The inode, hard links, dates, permissions and extended
+   attributes stay as they were.
+3. The file is read back through the system and compared with the hash. If it does not match, the
+   original comes back from the clone.
+4. If the Mac loses power halfway, the next launch finishes or rolls back what the journal lists.
+
+A self-test of the engine runs on every build, and an end-to-end test drives the whole service on
+a temporary folder. It is still a young project tested on one Mac, so keep a backup, as you would
+anyway.
+
+Compressed files do not depend on Retamp. macOS reads them by itself, even after you delete the app.
+
+## Install
+
+There is no ready-made download yet, so you build it from source. You need:
+
+- macOS 26 or later on Apple silicon;
+- Xcode with Swift 6.2 or later.
+
+```bash
+git clone https://github.com/eduardpoul/Retamp.git
+cd Retamp
+./build.sh install
 ```
-Retamp                       приложение (значок в строке меню и окно); --menubar — без окна
-Retamp daemon [--home DIR]   служба без интерфейса
-Retamp add PATH [--home DIR] [--settle S] [--rescan S] [--enable]
-Retamp status [--home DIR]
-Retamp selftest [-v]         проверка движка на временной папке
-Retamp estimate|compress [--lzbitmap|--lzfse] FILE…
-Retamp family FILE…          сжать семью клонов
-Retamp decompress FILE…
-Retamp info FILE…            сжат ли и чем, clone id, xattrs
-Retamp openfiles | games     открытые файлы; идёт ли игра Windows
-Retamp login on|off|status   запуск при входе в систему (для копии в «Программах»)
+
+This builds the app, runs the self-test, copies Retamp to Applications and opens it. Then add a
+folder, look at the estimate, and start compressing if you like the number. To have Retamp start
+with your Mac, turn that on in its settings.
+
+The interface is in English and Russian. Choose the language in Settings, under General.
+
+## Command line
+
+The app's executable is also a command line tool:
+
+```bash
+alias retamp=/Applications/Retamp.app/Contents/MacOS/Retamp
+
+retamp status              # folders, compressed files, space saved
+retamp estimate FILE…      # how small would it get; writes nothing
+retamp compress FILE…      # --lzbitmap (default) or --lzfse
+retamp decompress FILE…
+retamp info FILE…          # is it compressed, and with what
 ```
 
-**Раньше программа называлась Tamp** (до 0.1.7 включительно). `./build.sh install` останавливает старую копию, переносит «Открывать при входе» и убирает `Tamp.app` в Корзину. При первом запуске Retamp забирает `~/Library/Application Support/Tamp` целиком, вместе с базой и незаконченными записями; пока старый Tamp работает, он этого не делает и просит его закрыть. Остатки `.tamp-work` и `.tamp-*` распознаются по-прежнему.
+`retamp help` lists the rest.
 
-Свои файлы Retamp держит в `~/Library/Application Support/Retamp` (`config.json`, `state.sqlite`, `retamp.log`, `work/`); переменная `RETAMP_HOME` или `--home` переносит их — так работают проверки. Клон-копии на других томах лежат в `<том>/.retamp-work` и удаляются сразу после записи.
+## Good to know
+
+- Works on APFS volumes only.
+- A file larger than 4 GB is compressed if the result fits in 4 GB.
+- A file that keeps changing gets a longer and longer pause, so Retamp does not chase it.
+- Removing a folder from Retamp leaves its files compressed. To undo the compression, decompress
+  the folder from the menu on its page first.
+
+## Development
+
+```bash
+./build.sh          # build into build/, with the self-test
+tests/e2e.sh        # end-to-end test on a temporary folder
+```
+
+Retamp is written in Swift with no third-party dependencies. The engine is in `Sources/RetampCore`,
+the app in `Sources/Retamp`. The notes on the on-disk format, the measurements and the recovery
+journal are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), in Russian.
