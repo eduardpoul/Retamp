@@ -40,7 +40,7 @@ struct Sidebar: View {
                         .tag(AppModel.Page.folder(f.id))
                         .contextMenu {
                             Button("Показать в Finder") { model.reveal(f.id) }
-                            if f.config.enabled { Button("Проверить сейчас") { model.service.checkNow(f.id) } }
+                            if f.config.enabled { Button("Проверить сейчас") { model.check(f.id) } }
                             Divider()
                             Button("Убрать из Tamp…") { model.confirmRemove(f.id) }
                         }
@@ -56,6 +56,26 @@ struct Sidebar: View {
                 }
             }
         }
+        .safeAreaBar(edge: .bottom) { SettingsButton() }
+    }
+}
+
+/// «Настройки» внизу боковой панели: открывает то же окно, что ⌘, и пункт в меню Tamp.
+struct SettingsButton: View {
+    @State private var hover = false
+
+    var body: some View {
+        Button { (NSApp.delegate as? AppDelegate)?.showSettings() } label: {
+            Label("Настройки", systemImage: "gearshape")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 11.5).padding(.vertical, 7)
+                .background(.primary.opacity(hover ? 0.08 : 0), in: .rect(cornerRadius: 8))
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .help("Настройки (⌘,)")
+        .padding(.horizontal, 10).padding(.bottom, 10)
     }
 }
 
@@ -83,6 +103,20 @@ struct FolderRow: View {
     }
 }
 
+/// Значок проверки: стрелка крутится, пока идёт обход, часы — ждёт конца паузы, галочка — готово.
+struct CheckIcon: View {
+    let phase: AppModel.CheckPhase
+
+    var body: some View {
+        // Отдельные ветки: иначе вращение переходит и на галочку.
+        if phase == .running {
+            Image(systemName: phase.symbol).symbolEffect(.rotate, options: .repeat(.continuous))
+        } else {
+            Image(systemName: phase.symbol).id(phase)
+        }
+    }
+}
+
 /// Кнопки панели инструментов — одна группа в стекле. Каждая есть и в меню «Папка».
 struct MainToolbar: ToolbarContent {
     @ObservedObject var model: AppModel
@@ -90,10 +124,13 @@ struct MainToolbar: ToolbarContent {
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
+            let phase = model.checkPhase(folder)
             Button {
-                model.service.checkNow(folder)
-            } label: { Label("Проверить сейчас", systemImage: "arrow.clockwise") }
-                .help("Проверить сейчас (⌘R)")
+                model.check(folder)
+            } label: {
+                Label { Text(phase.title) } icon: { CheckIcon(phase: phase) }
+            }
+            .help(phase == .idle ? "Проверить сейчас (⌘R)" : phase == .running && model.snap.done > 0 ? "Проверяет: \(Fmt.files(model.snap.done))" : phase.title)
             Button {
                 model.togglePause()
             } label: {

@@ -9,6 +9,8 @@ public struct Snapshot: Sendable {
         public var config: FolderConfig
         public var state: FolderState
         public var busy: Service.ScanKind?
+        /// Обход стоит в очереди: идёт другой или пауза.
+        public var waiting = false
         public var id: UUID { config.id }
     }
     public var state: State = .idle
@@ -662,7 +664,8 @@ public final class Service: @unchecked Sendable {
         var s = Snapshot()
         s.settings = settings
         s.folders = settings.folders.map { f in
-            Snapshot.Folder(config: f, state: states[f.id] ?? FolderState(), busy: scanning?.0 == f.id ? scanning?.1 : nil)
+            Snapshot.Folder(config: f, state: states[f.id] ?? FolderState(), busy: scanning?.0 == f.id ? scanning?.1 : nil,
+                            waiting: scans.contains { $0.0 == f.id && $0.1 == .compress })
         }
         s.pending = db.pendingCount()
         if let p = pausedReason {

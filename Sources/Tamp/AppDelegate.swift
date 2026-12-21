@@ -166,7 +166,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc func menuSettings() { showSettings() }
     @objc func menuAdd() { addFolder() }
-    @objc func menuCheck() { if case .folder(let id) = model?.page { service.checkNow(id) } else { service.checkNow() } }
+    /// Проверка всех папок из меню значка: если окно открыто, его кнопки это покажут.
+    func checkAll() { if let model { model.check() } else { service.checkNow() } }
+    @objc func menuCheck() {
+        guard let model else { service.checkNow(); return }
+        if case .folder(let id) = model.page { model.check(id) } else { model.check() }
+    }
     @objc func menuPause() { if case .paused = service.snapshot().state { service.resume() } else { service.pause(for: nil) } }
     @objc func menuReveal() { if case .folder(let id) = model?.page { model?.reveal(id) } }
     @objc func menuOverview() { showMain(page: .overview) }

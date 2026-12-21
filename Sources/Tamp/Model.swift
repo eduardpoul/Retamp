@@ -22,6 +22,7 @@ final class AppModel: ObservableObject {
 
     func update(_ s: Snapshot) {
         snap = s
+        settleChecks()
         refreshRecent()
     }
 
@@ -59,6 +60,74 @@ final class AppModel: ObservableObject {
     }
 
     var isPaused: Bool { if case .paused = snap.state { return true }; return false }
+
+    // MARK: Проверка по кнопке
+
+    /// Что показывает кнопка «Проверить сейчас».
+    enum CheckPhase {
+        case idle, running, waiting, done
+
+        var title: String {
+            switch self {
+            case .idle: "Проверить сейчас"
+            case .running: "Проверяет…"
+            case .waiting: "Ждёт конца паузы"
+            case .done: "Проверено"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .idle, .running: "arrow.clockwise"
+            case .waiting: "clock"
+            case .done: "checkmark"
+            }
+        }
+    }
+
+    private struct Press { let at = Date(); let before: Date?; var finishing = false }
+    /// Нажатия, по которым обход ещё не закончился, и папки, проверенные только что.
+    @Published private var pressed: [UUID: Press] = [:]
+    @Published private var checked = Set<UUID>()
+
+    private func watched(_ id: UUID?) -> [Snapshot.Folder] { snap.folders.filter { $0.config.enabled && (id == nil || $0.id == id) } }
+
+    /// Полный обход папки (nil — всех). Кнопка отвечает сразу, не дожидаясь снимка от службы.
+    func check(_ id: UUID? = nil) {
+        for f in watched(id) where pressed[f.id] == nil {
+            pressed[f.id] = Press(before: f.state.lastFullScan)
+            checked.remove(f.id)
+        }
+        service.checkNow(id)
+    }
+
+    func checkPhase(_ id: UUID? = nil) -> CheckPhase {
+        let fs = watched(id)
+        if fs.contains(where: { pressed[$0.id] != nil || $0.busy == .compress || $0.waiting }) { return isPaused ? .waiting : .running }
+        return fs.contains { checked.contains($0.id) } ? .done : .idle
+    }
+
+    /// Обход по нажатию закончился: показать «Проверено» на 3 с. Крутится не меньше 0,8 с, иначе на маленькой папке не заметить.
+    private func settleChecks() {
+        for (id, p) in pressed where !p.finishing {
+            guard let f = folder(id), f.config.enabled else { pressed[id] = nil; continue }
+            guard f.busy == nil, !f.waiting else { continue }
+            let passed = Date().timeIntervalSince(p.at)
+            guard let last = f.state.lastFullScan, last != p.before else {
+                // Снимок мог быть сделан до нажатия; если обход так и не начался (его отменили) — просто убрать.
+                if passed > 3 { pressed[id] = nil }
+                continue
+            }
+            pressed[id]?.finishing = true
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(max(0, 0.8 - passed)))
+                self?.pressed[id] = nil
+                self?.checked.insert(id)
+                try? await Task.sleep(for: .seconds(3))
+                self?.checked.remove(id)
+            }
+        }
+    }
 
     // MARK: Действия
 

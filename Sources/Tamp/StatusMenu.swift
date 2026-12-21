@@ -63,7 +63,12 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.addItem(head)
         menu.addItem(.separator())
 
-        menu.addItem(action("Проверить сейчас", "arrow.clockwise", key: "r") { [weak self] in self?.service.checkNow() })
+        let checking = s.state == .working && s.folders.contains { $0.busy == .compress }
+        let check = action(checking ? "Проверяет…" : "Проверить сейчас", "arrow.clockwise", key: "r") { [weak self] in
+            if let app = self?.app { app.checkAll() } else { self?.service.checkNow() }
+        }
+        check.isEnabled = !checking
+        menu.addItem(check)
         if case .paused = s.state {
             menu.addItem(action("Продолжить", "play.fill") { [weak self] in self?.service.resume() })
         } else {

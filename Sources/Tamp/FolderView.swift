@@ -64,7 +64,16 @@ struct FolderView: View {
             .padding(.top, 16)
             HStack(spacing: 10) {
                 if f.config.enabled {
-                    Button("Проверить сейчас") { model.service.checkNow(id) }.buttonStyle(.borderedProminent)
+                    let phase = model.checkPhase(id)
+                    Button { model.check(id) } label: {
+                        HStack(spacing: 7) {
+                            if phase != .idle { CheckIcon(phase: phase) }
+                            Text(phase.title)
+                        }
+                        .frame(minWidth: 128)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .allowsHitTesting(phase != .running)
                 } else {
                     Button("Сжать и следить…") { model.estimateFor = id }.buttonStyle(.borderedProminent)
                 }
