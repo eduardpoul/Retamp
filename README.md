@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/eduardpoul/Retamp/releases/latest">Download</a> ·
   <a href="#install">Install</a> ·
   <a href="#how-much-it-saves">How much it saves</a> ·
   <a href="#is-it-safe">Is it safe</a> ·
@@ -89,20 +90,16 @@ Compressed files do not depend on Retamp. macOS reads them by itself, even after
 
 ## Install
 
-There is no ready-made download yet, so you build it from source. You need:
+You need macOS 26 or later on Apple silicon.
 
-- macOS 26 or later on Apple silicon;
-- Xcode with Swift 6.2 or later.
+1. Download the `.dmg` from the [latest release](https://github.com/eduardpoul/Retamp/releases/latest).
+2. Open it and drag Retamp to Applications.
+3. Open Retamp. The first time, macOS says it could not verify the app, because the release is not
+   signed with a paid Apple Developer certificate. Click **Done**, go to **System Settings → Privacy &
+   Security**, scroll down to the message about Retamp and click **Open Anyway**. You do this once.
 
-```bash
-git clone https://github.com/eduardpoul/Retamp.git
-cd Retamp
-./build.sh install
-```
-
-This builds the app, runs the self-test, copies Retamp to Applications and opens it. Then add a
-folder, look at the estimate, and start compressing if you like the number. To have Retamp start
-with your Mac, turn that on in its settings.
+Then add a folder, look at the estimate, and start compressing if you like the number. To have
+Retamp start with your Mac, turn that on in its settings.
 
 The interface is in English and Russian. Choose the language in Settings, under General.
 
@@ -132,9 +129,15 @@ retamp info FILE…          # is it compressed, and with what
 
 ## Development
 
+To build Retamp yourself you need Xcode with Swift 6.2 or later:
+
 ```bash
-./build.sh          # build into build/, with the self-test
-tests/e2e.sh        # end-to-end test on a temporary folder
+git clone https://github.com/eduardpoul/Retamp.git
+cd Retamp
+./build.sh                 # build into build/, with the self-test
+./build.sh install         # build, copy to Applications and open
+./build.sh release 1.2.3   # make the disk image for a release
+tests/e2e.sh               # end-to-end test on a temporary folder
 ```
 
 Retamp is written in Swift with no third-party dependencies. The engine is in `Sources/RetampCore`,

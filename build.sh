@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Собирает Retamp.app в build/; `./build.sh run` ещё и открывает его,
 # `./build.sh install` ставит в «Программы» (оттуда работает «Открывать при входе»).
+# `./build.sh release 0.2.0` — образ для GitHub: build/Retamp-0.2.0.dmg; сюда ничего не ставит.
 # Иконка — Branding/Retamp.icon, собранная в Assets.car и Retamp.icns (пересобирается: Branding/make-icon.sh).
 # Самопроверка движка (`Retamp selftest`) идёт при каждой сборке на временной папке в ~/Library/Caches.
 set -e
@@ -9,15 +10,18 @@ swift build -c release 2>&1 | grep -E "error|warning: |Build complete" || true
 BIN=.build/release/Retamp
 [[ -x $BIN ]] || { echo "build failed"; exit 1; }
 APP="build/Retamp.app"
-# Версия: в VERSION — последняя установленная. Каждая установка — следующая (+0.0.1), первая — 0.1.0.
+# Версия: в VERSION — последняя установленная или выпущенная. Каждая установка — следующая (+0.0.1), у релиза она своя.
 LAST=$(cat VERSION 2>/dev/null || true)
-if [[ "$1" == install ]]; then
+if [[ "$1" == release ]]; then
+  VER=$2
+  [[ "$VER" =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]] || { echo "usage: ./build.sh release 1.2.3"; exit 2; }
+elif [[ "$1" == install ]]; then
   if [[ -z "$LAST" ]]; then VER=0.1.0; else VER="${LAST%.*}.$(( ${LAST##*.} + 1 ))"; fi
 else
   VER="${LAST:-0.1.0}-dev"
 fi
 # Сборка для проверки — с другим идентификатором: две копии с одним id сбивают запуск при входе.
-if [[ "$1" == install ]]; then ID=local.retamp; NAME=Retamp; else ID=local.retamp.dev; NAME="Retamp dev"; fi
+if [[ "$1" == install || "$1" == release ]]; then ID=local.retamp; NAME=Retamp; else ID=local.retamp.dev; NAME="Retamp dev"; fi
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Retamp"
 cp Branding/Retamp.icns Branding/Assets.car "$APP/Contents/Resources/"
@@ -41,7 +45,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <!-- Без значка в Dock: он появляется, только пока открыто окно (NSApp.setActivationPolicy). -->
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSHumanReadableCopyright</key><string>Retamp</string>
+<key>NSHumanReadableCopyright</key><string>© 2026 Eduard Poul. MIT License.</string>
 </dict></plist>
 PLIST
 codesign -f -s - "$APP" 2>/dev/null
@@ -49,6 +53,15 @@ codesign -f -s - "$APP" 2>/dev/null
 echo "built: $APP ($VER)"
 case "$1" in
   run) open "$APP" ;;
+  release)
+    DMG="build/Retamp-$VER.dmg"; STAGE=$(mktemp -d); chmod 755 "$STAGE"; trap 'rm -rf "$STAGE"' EXIT
+    ditto "$APP" "$STAGE/Retamp.app"; ln -s /Applications "$STAGE/Applications"
+    rm -f "$DMG"; hdiutil create -quiet -volname "Retamp $VER" -srcfolder "$STAGE" -format ULFO "$DMG"
+    # Копия с настоящим идентификатором рядом с установленной сбивает запуск при входе.
+    rm -rf "$APP"
+    echo "$VER" > VERSION
+    echo "release: $DMG"; shasum -a 256 "$DMG"
+    ;;
   install)
     # На месте, без копий рядом: rsync поверх установленного, затем перезапуск.
     # SIGTERM: Retamp штатно останавливает службу (дожидается файлов в работе), потом выходит.
