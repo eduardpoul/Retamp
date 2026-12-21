@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs><linearGradient id="jbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffae3d"/><stop offset="1" stop-color="#f0402f"/></linearGradient>
+<linearGradient id="jhl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<clipPath id="jc"><rect x="100" y="100" width="824" height="824" rx="200"/></clipPath></defs>
+<g clip-path="url(#jc)"><rect x="100" y="100" width="824" height="824" fill="url(#jbg)"/><rect x="100" y="100" width="824" height="824" fill="url(#jhl)"/>
+<path d="M755 414 A262 262 0 1 1 512 250" fill="none" stroke="#fff" stroke-width="66" stroke-linecap="round"/><path d="M654 258 L508 162 L508 338z" fill="#fff" stroke="#fff" stroke-width="24" stroke-linejoin="round"/><rect x="386" y="404" width="252" height="104" rx="24" fill="#fff" fill-opacity="1"/><rect x="386" y="530" width="252" height="58" rx="24" fill="#fff" fill-opacity="0.9"/><rect x="386" y="606" width="252" height="30" rx="15.0" fill="#fff" fill-opacity="0.78"/></g><rect x="102" y="102" width="820" height="820" rx="198" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="4"/></svg>

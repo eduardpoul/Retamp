@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Собирает Retamp.app в build/; `./build.sh run` ещё и открывает его,
 # `./build.sh install` ставит в «Программы» (оттуда работает «Открывать при входе»).
-# Значок — Branding/Retamp.icns (пересобирается: swift Branding/make-icon.swift Branding).
+# Иконка — Branding/Retamp.icon, собранная в Assets.car и Retamp.icns (пересобирается: Branding/make-icon.sh).
 # Самопроверка движка (`Retamp selftest`) идёт при каждой сборке на временной папке в ~/Library/Caches.
 set -e
 cd "${0:A:h}"
@@ -20,7 +20,7 @@ fi
 if [[ "$1" == install ]]; then ID=local.retamp; NAME=Retamp; else ID=local.retamp.dev; NAME="Retamp dev"; fi
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Retamp"
-cp Branding/Retamp.icns "$APP/Contents/Resources/"
+cp Branding/Retamp.icns Branding/Assets.car "$APP/Contents/Resources/"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -30,6 +30,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <key>CFBundleDisplayName</key><string>$NAME</string>
 <key>CFBundleExecutable</key><string>Retamp</string>
 <key>CFBundleIconFile</key><string>Retamp</string>
+<key>CFBundleIconName</key><string>Retamp</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$VER</string>
 <key>CFBundleVersion</key><string>$VER</string>

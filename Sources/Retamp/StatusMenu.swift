@@ -17,16 +17,28 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.delegate = self
         menu.autoenablesItems = false
         item.menu = menu
-        item.button?.image = Self.icon(paused: false)
+        item.button?.image = Self.icon()
         item.button?.setAccessibilityLabel("Retamp")
         item.behavior = .removalAllowed
     }
 
-    static func icon(paused: Bool) -> NSImage? {
-        let name = paused ? "pause.rectangle" : "rectangle.compress.vertical"
-        let img = NSImage(systemSymbolName: name, accessibilityDescription: "Retamp")?
-            .withSymbolConfiguration(.init(pointSize: 15, weight: .medium))
-        img?.isTemplate = true
+    /// Плита и пружина под ней, как на иконке программы.
+    /// Шаблон: macOS сама красит его в белый или чёрный под строку меню.
+    static func icon() -> NSImage {
+        let img = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
+            NSColor.black.set()
+            NSBezierPath(roundedRect: NSRect(x: 2, y: 1, width: 14, height: 2.5), xRadius: 1, yRadius: 1).fill()
+            let spring = NSBezierPath()
+            spring.lineWidth = 1.5
+            spring.lineCapStyle = .round
+            spring.lineJoinStyle = .round
+            spring.move(to: NSPoint(x: 3.7, y: 5.7))
+            for (x, y) in [(14.3, 8.4), (3.7, 11), (14.3, 13), (3.7, 14.9), (14.3, 16.4)] { spring.line(to: NSPoint(x: x, y: y)) }
+            spring.stroke()
+            return true
+        }
+        img.isTemplate = true
+        img.accessibilityDescription = "Retamp"
         return img
     }
 
@@ -51,7 +63,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     }
 
     func update(_ s: Snapshot) {
-        if case .paused = s.state { item.button?.image = Self.icon(paused: true) } else { item.button?.image = Self.icon(paused: false) }
+        // На паузе значок бледнеет: так macOS показывает неактивные значки строки меню.
+        let paused = if case .paused = s.state { true } else { false }
+        item.button?.appearsDisabled = paused
+        item.button?.setAccessibilityLabel(paused ? "Retamp, на паузе" : "Retamp")
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
