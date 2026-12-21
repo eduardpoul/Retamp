@@ -1,5 +1,5 @@
 import SwiftUI
-import TampCore
+import RetampCore
 
 struct OverviewView: View {
     @EnvironmentObject var model: AppModel
@@ -63,7 +63,7 @@ private struct Hero: View {
                 Text(unit).font(.system(size: 32, weight: .semibold)).foregroundStyle(.secondary)
             }
             if folders == 0 {
-                Text("Добавьте папку: Tamp оценит её и покажет, сколько освободится.").foregroundStyle(.secondary)
+                Text("Добавьте папку: Retamp оценит её и покажет, сколько освободится.").foregroundStyle(.secondary)
             } else {
                 Text("\(folders) \(Fmt.plural(folders, "папка", "папки", "папок")) · \(Fmt.files(files)) сжато")
                     .foregroundStyle(.secondary)

@@ -4,7 +4,7 @@ import Foundation
 
 /// Алгоритм сжатия файла. Номера типов decmpfs проверены на macOS 27.3:
 /// LZBITMAP 13 (внутри атрибута) / 14 (resource fork), LZFSE 11 / 12.
-/// Файлы, сжатые раньше или не Tamp (zlib 3 / 4, LZVN 7 / 8), остаются как есть: их читает ядро.
+/// Файлы, сжатые раньше или не Retamp (zlib 3 / 4, LZVN 7 / 8), остаются как есть: их читает ядро.
 public enum Algorithm: String, Codable, CaseIterable, Sendable {
     case lzbitmap, lzfse
 

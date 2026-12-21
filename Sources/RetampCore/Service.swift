@@ -34,8 +34,8 @@ public final class Service: @unchecked Sendable {
     public let compressor: Compressor
     let openFiles = OpenFilesCache(ttl: 10)
 
-    private let q = DispatchQueue(label: "tamp.service", qos: .utility, autoreleaseFrequency: .workItem)
-    private let scanQ = DispatchQueue(label: "tamp.scan", qos: .background, autoreleaseFrequency: .workItem)
+    private let q = DispatchQueue(label: "retamp.service", qos: .utility, autoreleaseFrequency: .workItem)
+    private let scanQ = DispatchQueue(label: "retamp.scan", qos: .background, autoreleaseFrequency: .workItem)
     private let work = OperationQueue()
 
     // Всё ниже меняется только на q.
@@ -81,7 +81,7 @@ public final class Service: @unchecked Sendable {
         q.async { [self] in
             let restored = journal.recoverAll(roots: settings.folders.map(\.path))
             if restored > 0 { log.write("после сбоя доделано файлов: \(restored)") }
-            log.write("Tamp запущен, папок: \(settings.folders.count), под наблюдением: \(settings.folders.filter(\.enabled).count)")
+            log.write("Retamp запущен, папок: \(settings.folders.count), под наблюдением: \(settings.folders.filter(\.enabled).count)")
             restartWatcher()
             let t = DispatchSource.makeTimerSource(queue: q)
             t.schedule(deadline: .now() + 2, repeating: 10, leeway: .seconds(2))
@@ -165,7 +165,7 @@ public final class Service: @unchecked Sendable {
             settings.save(paths)
             states[id] = nil
             db.forgetFolder(id, path: f.path)
-            log.write("папка убрана из Tamp: \(f.path)")
+            log.write("папка убрана из Retamp: \(f.path)")
             restartWatcher()
             emit()
         }
@@ -236,7 +236,7 @@ public final class Service: @unchecked Sendable {
     }
 
     /// Номер события системы, взятый на прошлом такте: всё, что было до него, уже доставлено (задержка 3 с, такт 10 с).
-    /// Сохраняем не меньше него — иначе при перезапуске система перешлёт и события от сжатия самим Tamp
+    /// Сохраняем не меньше него — иначе при перезапуске система перешлёт и события от сжатия самим Retamp
     /// (фильтр «свои события» работает только для новых событий, не для пересылаемых).
     private var deliveredMark: UInt64 = 0
 

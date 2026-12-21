@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import TampCore
+import RetampCore
 
 /// Состояние окна. Живёт, только пока окно открыто: закрыли окно — модель и всё содержимое выгружены.
 @MainActor
@@ -137,7 +137,7 @@ final class AppModel: ObservableObject {
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.prompt = "Оценить"
-        panel.message = "Выберите папку: Tamp сначала оценит её, ничего не записывая."
+        panel.message = "Выберите папку: Retamp сначала оценит её, ничего не записывая."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         guard Sys.fsType(url.path) == "apfs" else {
             let a = NSAlert()
@@ -172,8 +172,8 @@ final class AppModel: ObservableObject {
     func confirmRemove(_ id: UUID) {
         guard let f = folder(id) else { return }
         let a = NSAlert()
-        a.messageText = "Убрать «\(f.config.name)» из Tamp?"
-        a.informativeText = "Сжатые файлы останутся сжатыми, но Tamp перестанет за ними следить."
+        a.messageText = "Убрать «\(f.config.name)» из Retamp?"
+        a.informativeText = "Сжатые файлы останутся сжатыми, но Retamp перестанет за ними следить."
         a.addButton(withTitle: "Убрать")
         a.addButton(withTitle: "Отмена")
         if a.runModal() == .alertFirstButtonReturn {

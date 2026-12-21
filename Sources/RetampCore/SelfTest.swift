@@ -24,7 +24,7 @@ public enum SelfTest {
         func text(_ path: String, lines: Int, seed: Int = 1) {
             var s = ""
             s.reserveCapacity(lines * 48)
-            for i in 0..<lines { s += "line \(i) compressible payload \((i * 7919 + seed) % 1000) tamp\n" }
+            for i in 0..<lines { s += "line \(i) compressible payload \((i * 7919 + seed) % 1000) retamp\n" }
             fm.createFile(atPath: path, contents: Data(s.utf8))
         }
         func random(bytes: Int) -> Data {
@@ -45,7 +45,7 @@ public enum SelfTest {
         let a = d1 + "/a.txt"
         text(a, lines: 30000)
         setX(a, "com.apple.quarantine", "0083;6765a1b2;Safari;8C1D2B3E-1111-2222-3333-444455556666")
-        setX(a, "user.tamp.test", "hello")
+        setX(a, "user.retamp.test", "hello")
         link(a, d1 + "/b.txt")
         _ = Sys.setTimes(path: a, atime: old, mtime: old)
         _ = Sys.setBirthtime(path: a, older)
@@ -95,7 +95,7 @@ public enum SelfTest {
             }
         }
 
-        // 3а. Сжатое раньше (другим алгоритмом или не Tamp) не пересжимается.
+        // 3а. Сжатое раньше (другим алгоритмом или не Retamp) не пересжимается.
         section("сжатое раньше")
         var oz = o
         oz.algorithm = .lzfse
@@ -246,6 +246,30 @@ public enum SelfTest {
               "отмена до обрезки ничего не оставляет")
         check((try? fm.contentsOfDirectory(atPath: journal.homeWork))?.isEmpty == true, "рабочая папка пуста")
 
+        // 11а. Переезд с Tamp: папка старых файлов переезжает целиком, прерванная запись доделывается на новом месте.
+        section("переезд с Tamp")
+        let oldHome = URL(fileURLWithPath: base + "/Tamp"), newHome = URL(fileURLWithPath: base + "/Retamp")
+        let oldComp = Compressor(journal: Journal(home: oldHome), openFiles: open)
+        fm.createFile(atPath: oldHome.path + "/config.json", contents: Data("{}".utf8))
+        fm.createFile(atPath: oldHome.path + "/tamp.log", contents: Data("строка\n".utf8))
+        let s11a = base + "/crash-old.txt"
+        text(s11a, lines: 40000)
+        let hs11a = FileOps.hash(path: s11a)
+        oldComp.hook = { if $0 == "truncate" { throw Outcome.skip(.error) } }
+        _ = oldComp.compress(s11a, o)
+        check(Sys.lstat(s11a)!.st_size == 0, "файл обрезан, как при сбое")
+        check(OldTamp.adopt(from: oldHome, to: newHome, oldIsRunning: { true }) == .busy && fm.fileExists(atPath: oldHome.path),
+              "пока старый Tamp работает, папка на месте")
+        check(OldTamp.adopt(from: oldHome, to: newHome, oldIsRunning: { false }) == .moved && !fm.fileExists(atPath: oldHome.path),
+              "папка переехала")
+        check(fm.fileExists(atPath: newHome.path + "/config.json") && fm.fileExists(atPath: newHome.path + "/retamp.log"), "настройки и журнал на новом месте")
+        let moved = Journal(home: newHome)
+        check(moved.recoverAll(roots: []) == 1 && FileOps.hash(path: s11a) == hs11a, "прерванный файл восстановлен после переезда")
+        check((try? fm.contentsOfDirectory(atPath: moved.homeWork))?.isEmpty == true, "рабочая папка пуста")
+        try? fm.createDirectory(at: oldHome, withIntermediateDirectories: true)
+        check(OldTamp.adopt(from: oldHome, to: newHome, oldIsRunning: { false }) == .notNeeded && fm.fileExists(atPath: newHome.path + "/config.json"),
+              "второй раз не переезжает и ничего не затирает")
+
         // 12. Оценка ничего не пишет.
         section("оценка")
         let s12 = base + "/dry.txt"
@@ -266,7 +290,7 @@ public enum SelfTest {
             ("Games/cache/pak.bin", false, true), ("other/Games/cache/pak.bin", false, false),
             ("a/server.LOG", false, true), ("a/secret-key.txt", false, true), ("a/store.sqlite", false, true),
             ("a/store.sqlite-wal", false, true), ("a/x-wal", false, true), (".DS_Store", false, true),
-            ("a/readme.md", false, false), ("a/.tamp-1.tmp", false, true),
+            ("a/readme.md", false, false), ("a/.retamp-1.tmp", false, true), ("a/.tamp-1.tmp", false, true),
             ("top/x.json", false, true), ("a/top/x.json", false, false),
         ]
         for (path, isDir, want) in cases {

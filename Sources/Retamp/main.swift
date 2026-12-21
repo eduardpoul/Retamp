@@ -1,7 +1,7 @@
 import ServiceManagement
 import AppKit
 import Foundation
-import TampCore
+import RetampCore
 
 // Командная строка для проверок; без аргументов — приложение со значком в строке меню.
 let args = Array(CommandLine.arguments.dropFirst())
@@ -20,7 +20,7 @@ var signalSources: [DispatchSourceSignal] = []
 
 func tempBase() -> String {
     let home = FileManager.default.homeDirectoryForCurrentUser.path
-    return "\(home)/Library/Caches/Tamp-selftest-\(getpid())"
+    return "\(home)/Library/Caches/Retamp-selftest-\(getpid())"
 }
 
 func option(_ name: String) -> String? {
@@ -28,7 +28,44 @@ func option(_ name: String) -> String? {
     return args[i + 1]
 }
 
-func homePaths() -> AppPaths { AppPaths(home: option("--home").map { URL(fileURLWithPath: $0) }) }
+func homePaths() -> AppPaths {
+    if let h = option("--home") { return AppPaths(home: URL(fileURLWithPath: h)) }
+    adoptOldTamp()
+    return AppPaths()
+}
+
+/// До версии 0.1.7 включительно программа называлась Tamp: при первом запуске Retamp забирает её настройки, журнал и вид окна.
+func adoptOldTamp() {
+    if let env = ProcessInfo.processInfo.environment["RETAMP_HOME"], !env.isEmpty { return }
+    let move = OldTamp.adopt(from: AppPaths.support("Tamp"), to: AppPaths.support("Retamp")) {
+        ["local.tamp", "local.tamp.dev"].contains { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
+    }
+    switch move {
+    case .notNeeded: return
+    case .moved:
+        let new = UserDefaults.standard, old = UserDefaults(suiteName: "local.tamp")
+        if let frame = old?.string(forKey: "NSWindow Frame TampMain") { new.set(frame, forKey: "NSWindow Frame RetampMain") }
+        if let pane = old?.object(forKey: "settingsPane") { new.set(pane, forKey: "settingsPane") }
+    case .busy: refuse("Сначала закройте Tamp", "Retamp — это новое имя Tamp. Он заберёт настройки и журнал, как только старая программа закроется.")
+    case .failed(let why): refuse("Не удалось перенести настройки Tamp", "Папка ~/Library/Application Support/Tamp осталась на месте: \(why)")
+    }
+}
+
+/// Без переноса не запускаемся: иначе появились бы пустые настройки, а старые так и остались бы в стороне.
+func refuse(_ title: String, _ text: String) -> Never {
+    FileHandle.standardError.write(Data("\(title). \(text)\n".utf8))
+    if args.isEmpty || args.first == "--menubar" {
+        MainActor.assumeIsolated {
+            NSApplication.shared.setActivationPolicy(.regular)
+            let a = NSAlert()
+            a.messageText = title
+            a.informativeText = text
+            NSApp.activate()
+            a.runModal()
+        }
+    }
+    exit(1)
+}
 
 switch args.first {
 case "daemon":
@@ -39,7 +76,7 @@ case "daemon":
     for sig in [SIGTERM, SIGINT] {
         signal(sig, SIG_IGN)
         let src = DispatchSource.makeSignalSource(signal: sig, queue: .main)
-        src.setEventHandler { svc.stop(); svc.log.write("Tamp остановлен"); exit(0) }
+        src.setEventHandler { svc.stop(); svc.log.write("Retamp остановлен"); exit(0) }
         src.resume()
         signalSources.append(src)
     }
@@ -153,20 +190,21 @@ case "menu-dump":
 
 case "help", "--help", "-h":
     print("""
-    Tamp — держит папки сжатыми прозрачным сжатием APFS.
-      Tamp                       приложение (значок в строке меню и окно); --menubar — без окна
-      Tamp daemon [--home DIR]   служба без интерфейса
-      Tamp add PATH [--home DIR] [--settle S] [--rescan S] [--enable]
-      Tamp status [--home DIR]
-      Tamp selftest [-v]         проверка движка на временной папке
-      Tamp estimate|compress [--lzbitmap|--lzfse] FILE…   оценить или сжать файлы
-      Tamp family FILE…          сжать семью клонов
-      Tamp decompress FILE…      распаковать
-      Tamp info FILE…            сжат ли и чем, clone id, xattrs
-      Tamp openfiles | games     открытые файлы; идёт ли игра Windows
-      Tamp login on|off|status   запуск при входе в систему
+    Retamp — держит папки сжатыми прозрачным сжатием APFS.
+      Retamp                       приложение (значок в строке меню и окно); --menubar — без окна
+      Retamp daemon [--home DIR]   служба без интерфейса
+      Retamp add PATH [--home DIR] [--settle S] [--rescan S] [--enable]
+      Retamp status [--home DIR]
+      Retamp selftest [-v]         проверка движка на временной папке
+      Retamp estimate|compress [--lzbitmap|--lzfse] FILE…   оценить или сжать файлы
+      Retamp family FILE…          сжать семью клонов
+      Retamp decompress FILE…      распаковать
+      Retamp info FILE…            сжат ли и чем, clone id, xattrs
+      Retamp openfiles | games     открытые файлы; идёт ли игра Windows
+      Retamp login on|off|status   запуск при входе в систему
     """)
 
 default:
+    adoptOldTamp()
     MainActor.assumeIsolated { GUI.run() }
 }

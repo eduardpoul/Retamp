@@ -1,6 +1,6 @@
 import Foundation
 
-/// Журнал в файл: строка на событие, при 5 МБ старый файл становится tamp.log.1.
+/// Журнал в файл: строка на событие, при 5 МБ старый файл становится retamp.log.1.
 public final class Log: @unchecked Sendable {
     private let url: URL
     private var handle: FileHandle?

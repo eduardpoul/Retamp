@@ -1,6 +1,6 @@
 import Darwin
 import Foundation
-import TampSys
+import RetampSys
 
 /// Файл на томе: номер тома и inode.
 public struct FileID: Hashable, Sendable {
@@ -40,8 +40,8 @@ public enum Sys {
     public static func round4k(_ n: Int64) -> Int64 { (n + 4095) / 4096 * 4096 }
 
     public static func cloneInfo(_ path: String) -> CloneInfo? {
-        var ci = tamp_clone_info()
-        guard tamp_clone_info_path(path, &ci) == 0 else { return nil }
+        var ci = retamp_clone_info()
+        guard retamp_clone_info_path(path, &ci) == 0 else { return nil }
         return CloneInfo(id: ci.clone_id, refcnt: ci.refcnt, privateSize: ci.private_size)
     }
 
@@ -152,7 +152,7 @@ public enum Sys {
         return utimensat(AT_FDCWD, path, &ts, AT_SYMLINK_NOFOLLOW) == 0
     }
 
-    public static func setBirthtime(path: String, _ t: timespec) -> Bool { tamp_set_crtime_path(path, t) == 0 }
+    public static func setBirthtime(path: String, _ t: timespec) -> Bool { retamp_set_crtime_path(path, t) == 0 }
 
     public static func sameTime(_ a: timespec, _ b: timespec) -> Bool { a.tv_sec == b.tv_sec && a.tv_nsec == b.tv_nsec }
 
@@ -176,13 +176,13 @@ public enum Sys {
         }
     }
 
-    public static func footprint() -> UInt64 { tamp_footprint() }
+    public static func footprint() -> UInt64 { retamp_footprint() }
 
-    public static func processRunning(_ needle: String) -> Bool { tamp_process_running(needle) != 0 }
+    public static func processRunning(_ needle: String) -> Bool { retamp_process_running(needle) != 0 }
 
     /// Windows-программы, запущенные в Wine (имена .exe в нижнем регистре).
     public static func windowsProcesses() -> [String] {
-        guard let p = tamp_windows_processes() else { return [] }
+        guard let p = retamp_windows_processes() else { return [] }
         defer { free(p) }
         return String(cString: p).split(separator: "\n").map(String.init)
     }
@@ -206,8 +206,8 @@ public enum Sys {
 
     /// Все файлы, которые сейчас открыты или отображены в память программами этого пользователя.
     public static func openFiles() -> Set<FileID> {
-        var ptr: UnsafeMutablePointer<tamp_file_id>?
-        let n = tamp_open_files(&ptr)
+        var ptr: UnsafeMutablePointer<retamp_file_id>?
+        let n = retamp_open_files(&ptr)
         defer { free(ptr) }
         guard n > 0, let p = ptr else { return [] }
         var out = Set<FileID>(minimumCapacity: n)

@@ -1,7 +1,7 @@
 import AppKit
 import ServiceManagement
 import SwiftUI
-import TampCore
+import RetampCore
 
 /// Окно настроек: панель инструментов с разделами (как в системе), заголовок — имя раздела,
 /// кнопки «свернуть» и «развернуть» выключены, открывается последний раздел.
@@ -62,7 +62,7 @@ final class SettingsTabs: NSTabViewController {
 final class SettingsStore: ObservableObject {
     let service: Service
     let status: StatusMenu
-    @Published var settings: TampCore.Settings
+    @Published var settings: RetampCore.Settings
     @Published var atLogin: Bool
 
     init(service: Service, status: StatusMenu) {
@@ -72,7 +72,7 @@ final class SettingsStore: ObservableObject {
         atLogin = SMAppService.mainApp.status == .enabled
     }
 
-    func set(_ change: @escaping (inout TampCore.Settings) -> Void) {
+    func set(_ change: @escaping (inout RetampCore.Settings) -> Void) {
         change(&settings)
         service.change(change)
     }
@@ -88,8 +88,8 @@ final class SettingsStore: ObservableObject {
         // macOS не даёт программе включить себя, если запись в «Объектах входа» выключена — включить может только пользователь.
         if on, !atLogin {
             let a = NSAlert()
-            a.messageText = "Включите Tamp в «Объектах входа»"
-            a.informativeText = "macOS не разрешает программе самой включать запуск при входе, если раньше он был выключен. Откройте «Системные настройки → Основные → Объекты входа» и включите там Tamp."
+            a.messageText = "Включите Retamp в «Объектах входа»"
+            a.informativeText = "macOS не разрешает программе самой включать запуск при входе, если раньше он был выключен. Откройте «Системные настройки → Основные → Объекты входа» и включите там Retamp."
                 + (failure.map { "\n\nОтвет системы: \($0.localizedDescription)" } ?? "")
             a.addButton(withTitle: "Открыть объекты входа")
             a.addButton(withTitle: "Отмена")
@@ -117,7 +117,7 @@ struct GeneralPane: View {
                     store.status.setVisible(v)
                 })) {
                     Text("Значок в строке меню")
-                    Text("Без значка Tamp всё равно работает; окно открывается из Launchpad или Finder.")
+                    Text("Без значка Retamp всё равно работает; окно открывается из Launchpad или Finder.")
                 }
             }
             Section("Когда работать") {
@@ -128,7 +128,7 @@ struct GeneralPane: View {
                 }
             }
             Section("Память") {
-                Label("Когда окно закрыто, Tamp держит в памяти только наблюдение за папками. Списки файлов, причины пропуска и журнал лежат на диске; файлы сжимаются потоком, кусками по 64 КБ.", systemImage: "memorychip")
+                Label("Когда окно закрыто, Retamp держит в памяти только наблюдение за папками. Списки файлов, причины пропуска и журнал лежат на диске; файлы сжимаются потоком, кусками по 64 КБ.", systemImage: "memorychip")
                     .foregroundStyle(.secondary)
             }
         }
@@ -153,11 +153,11 @@ struct LoadPane: View {
                     .font(.callout).foregroundStyle(.secondary)
             }
             Section("Сейчас") {
-                LabeledContent("Tamp занимает в памяти", value: Fmt.bytes(Int64(footprint)))
+                LabeledContent("Retamp занимает в памяти", value: Fmt.bytes(Int64(footprint)))
             }
             Section {
                 Button("Проверить всё заново") { store.service.forgetSkips() }
-                Text("Забывает запомненные «не сжимается» и «часто меняется»: при следующем обходе Tamp проверит эти файлы снова.")
+                Text("Забывает запомненные «не сжимается» и «часто меняется»: при следующем обходе Retamp проверит эти файлы снова.")
                     .font(.callout).foregroundStyle(.secondary)
             }
         }

@@ -1,5 +1,5 @@
 import SwiftUI
-import TampCore
+import RetampCore
 
 struct LogView: View {
     @EnvironmentObject var model: AppModel

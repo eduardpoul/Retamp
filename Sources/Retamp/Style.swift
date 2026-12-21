@@ -1,5 +1,5 @@
 import SwiftUI
-import TampCore
+import RetampCore
 
 extension Color {
     init(hex: UInt32, alpha: Double = 1) {

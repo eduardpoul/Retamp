@@ -107,7 +107,7 @@ extension Compressor {
             if needW { chmod(dir, dst.st_mode & 0o7777) }
             _ = Sys.setTimes(path: dir, atime: dst.st_atimespec, mtime: dst.st_mtimespec)
         }
-        let tmp = "\(dir)/.tamp-\(UUID().uuidString).tmp"
+        let tmp = "\(dir)/.retamp-\(UUID().uuidString).tmp"
         guard clonefile(src, tmp, UInt32(CLONE_NOFOLLOW | CLONE_NOOWNERCOPY)) == 0 else { return "клон: \(Sys.lastError)" }
         var ok = false
         defer { if !ok { unlink(tmp) } }

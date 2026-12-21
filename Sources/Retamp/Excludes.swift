@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import TampCore
+import RetampCore
 
 /// Раскладка с переносом: плашки идут в строку и переносятся на следующую.
 struct FlowLayout: Layout {
@@ -134,7 +134,7 @@ private struct ExcludeGroup: View {
         panel.allowsMultipleSelection = true
         panel.directoryURL = URL(fileURLWithPath: root)
         panel.prompt = "Исключить"
-        panel.message = "Выберите папки внутри \((root as NSString).lastPathComponent), которые Tamp не должен сжимать."
+        panel.message = "Выберите папки внутри \((root as NSString).lastPathComponent), которые Retamp не должен сжимать."
         guard panel.runModal() == .OK else { return }
         for url in panel.urls {
             let path = url.path
@@ -164,7 +164,7 @@ struct ExcludesSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Исключения папки «\((draft.path as NSString).lastPathComponent)»").font(.title3.bold())
-            Text("Эти файлы Tamp не сжимает. Уже сжатые остаются сжатыми.").font(.callout).foregroundStyle(.secondary).padding(.top, 2)
+            Text("Эти файлы Retamp не сжимает. Уже сжатые остаются сжатыми.").font(.callout).foregroundStyle(.secondary).padding(.top, 2)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -230,7 +230,7 @@ struct RulesPane: View {
                 ExcludeEditor(set: Binding(get: { store.settings.globalExcludes }, set: { v in store.set { $0.globalExcludes = v } }), inputs: $inputs)
                     .padding(.vertical, 4)
                 HStack {
-                    Text("Через несколько секунд после изменения Tamp заново пройдёт папки.")
+                    Text("Через несколько секунд после изменения Retamp заново пройдёт папки.")
                         .font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button("По умолчанию") { store.set { $0.globalExcludes = .globalDefaults } }

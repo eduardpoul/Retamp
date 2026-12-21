@@ -1,5 +1,5 @@
 import SwiftUI
-import TampCore
+import RetampCore
 
 /// Лист «Сжать папку?»: итог оценки без записи на диск и решение.
 struct EstimateSheet: View {
@@ -46,7 +46,7 @@ struct EstimateSheet: View {
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     ProgressView().progressViewStyle(.linear)
-                    Text(f.busy == .estimate && model.snap.done > 0 ? "Просмотрено: \(Fmt.files(model.snap.done))" : "Tamp сжимает каждый файл в памяти и отбрасывает результат — на диск ничего не пишется.")
+                    Text(f.busy == .estimate && model.snap.done > 0 ? "Просмотрено: \(Fmt.files(model.snap.done))" : "Retamp сжимает каждый файл в памяти и отбрасывает результат — на диск ничего не пишется.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 .padding(.top, 26)

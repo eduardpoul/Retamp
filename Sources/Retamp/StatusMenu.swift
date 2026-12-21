@@ -1,5 +1,5 @@
 import AppKit
-import TampCore
+import RetampCore
 
 /// Значок в строке меню. По HIG открывает обычное меню, а не панель.
 /// Меню собирается заново при каждом открытии из снимка службы — между открытиями в памяти ничего нет.
@@ -18,13 +18,13 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.autoenablesItems = false
         item.menu = menu
         item.button?.image = Self.icon(paused: false)
-        item.button?.setAccessibilityLabel("Tamp")
+        item.button?.setAccessibilityLabel("Retamp")
         item.behavior = .removalAllowed
     }
 
     static func icon(paused: Bool) -> NSImage? {
         let name = paused ? "pause.rectangle" : "rectangle.compress.vertical"
-        let img = NSImage(systemSymbolName: name, accessibilityDescription: "Tamp")?
+        let img = NSImage(systemSymbolName: name, accessibilityDescription: "Retamp")?
             .withSymbolConfiguration(.init(pointSize: 15, weight: .medium))
         img?.isTemplate = true
         return img
@@ -112,10 +112,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         }
         menu.addItem(action("Добавить папку…", "plus") { [weak self] in self?.app?.addFolder() })
         menu.addItem(.separator())
-        menu.addItem(action("Открыть Tamp", "macwindow") { [weak self] in self?.app?.showMain() })
+        menu.addItem(action("Открыть Retamp", "macwindow") { [weak self] in self?.app?.showMain() })
         menu.addItem(action("Настройки…", "gearshape", key: ",") { [weak self] in self?.app?.showSettings() })
         menu.addItem(.separator())
-        menu.addItem(action("Выйти из Tamp", "power", key: "q") { NSApp.terminate(nil) })
+        menu.addItem(action("Выйти из Retamp", "power", key: "q") { NSApp.terminate(nil) })
     }
 
     /// Название слева и число справа, как подписи в системных меню.
@@ -149,7 +149,7 @@ final class ClosureMenuItem: NSMenuItem {
     @objc private func fire() { run() }
 }
 
-/// Шапка меню: сколько сэкономлено и что Tamp делает сейчас.
+/// Шапка меню: сколько сэкономлено и что Retamp делает сейчас.
 final class HeaderView: NSView {
     private(set) var text = ""
 

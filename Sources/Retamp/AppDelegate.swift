@@ -1,9 +1,9 @@
 import AppKit
 import SwiftUI
-import TampCore
+import RetampCore
 
 /// Приложение: значок в строке меню всегда, окно — по запросу.
-/// Пока открыто окно, у Tamp есть значок в Dock и меню приложения; закрыли — окно, модель и SwiftUI выгружены.
+/// Пока открыто окно, у Retamp есть значок в Dock и меню приложения; закрыли — окно, модель и SwiftUI выгружены.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let service: Service
@@ -36,7 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // Не NSApp.terminate: открытый лист или диалог его блокирует.
         term.setEventHandler { [weak self] in
             self?.service.stop()
-            self?.service.log.write("Tamp остановлен")
+            self?.service.log.write("Retamp остановлен")
             exit(0)
         }
         term.resume()
@@ -66,14 +66,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let w = NSWindow(contentViewController: host)
             w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             w.toolbarStyle = .unified
-            w.title = "Tamp"
+            w.title = "Retamp"
             w.appearance = NSAppearance(named: .darkAqua)
             w.isReleasedWhenClosed = false
             w.delegate = self
             w.setContentSize(NSSize(width: 1180, height: 800))
             w.minSize = NSSize(width: 760, height: 560)
-            w.setFrameAutosaveName("TampMain")
-            if !w.setFrameUsingName("TampMain") { w.center() }
+            w.setFrameAutosaveName("RetampMain")
+            if !w.setFrameUsingName("RetampMain") { w.center() }
             mainWindow = w
         }
         windowWasOpened = true
@@ -129,7 +129,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // MARK: Память после окна
 
     /// После окна SwiftUI оставляет ~30 МБ (кэши и дыры в куче malloc), хотя само окно выгружено.
-    /// Поэтому, когда окна закрыты и работа стоит, Tamp перезапускается в режиме «только значок» (~16 МБ).
+    /// Поэтому, когда окна закрыты и работа стоит, Retamp перезапускается в режиме «только значок» (~16 МБ).
     /// Сначала полностью останавливается служба, потом стартует новая копия, затем выходит эта.
     private var leanTimer: Timer?
     private var windowWasOpened = false
@@ -152,7 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         cfg.activates = false
         cfg.addsToRecentItems = false
         cfg.arguments = ["--menubar"]
-        if let home = ProcessInfo.processInfo.environment["TAMP_HOME"] { cfg.environment = ["TAMP_HOME": home] }
+        if let home = ProcessInfo.processInfo.environment["RETAMP_HOME"] { cfg.environment = ["RETAMP_HOME": home] }
         NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: cfg) { [weak self] _, error in
             DispatchQueue.main.async {
                 if error == nil { exit(0) }
@@ -199,16 +199,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             i.target = target   // nil — по цепочке ответчиков (правка текста, окно)
             return i
         }
-        sub("Tamp", [
-            item("О программе Tamp", #selector(menuAbout), target: self),
+        sub("Retamp", [
+            item("О программе Retamp", #selector(menuAbout), target: self),
             .separator(),
             item("Настройки…", #selector(menuSettings), ",", target: self),
             .separator(),
-            item("Скрыть Tamp", #selector(NSApplication.hide(_:)), "h", target: NSApp),
+            item("Скрыть Retamp", #selector(NSApplication.hide(_:)), "h", target: NSApp),
             item("Скрыть остальные", #selector(NSApplication.hideOtherApplications(_:)), "h", mods: [.command, .option], target: NSApp),
             item("Показать все", #selector(NSApplication.unhideAllApplications(_:)), target: NSApp),
             .separator(),
-            item("Выйти из Tamp", #selector(NSApplication.terminate(_:)), "q", target: NSApp),
+            item("Выйти из Retamp", #selector(NSApplication.terminate(_:)), "q", target: NSApp),
         ])
         sub("Файл", [
             item("Добавить папку…", #selector(menuAdd), "o", target: self),

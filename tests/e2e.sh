@@ -1,11 +1,11 @@
 #!/bin/zsh
-# Сквозная проверка: служба Tamp на временной папке. Настоящие папки и настройки не трогаются:
+# Сквозная проверка: служба Retamp на временной папке. Настоящие папки и настройки не трогаются:
 # всё состояние службы лежит в $ROOT/home, данные — в $ROOT/data.
-# Запуск: tests/e2e.sh [папка]   (по умолчанию ~/Library/Caches/Tamp-e2e, удаляется в конце)
+# Запуск: tests/e2e.sh [папка]   (по умолчанию ~/Library/Caches/Retamp-e2e, удаляется в конце)
 set -u
 cd "${0:A:h}/.."
-BIN=${BIN:-$PWD/.build/release/Tamp}
-ROOT=${1:-$HOME/Library/Caches/Tamp-e2e}
+BIN=${BIN:-$PWD/.build/release/Retamp}
+ROOT=${1:-$HOME/Library/Caches/Retamp-e2e}
 SETTLE=5
 FAILS=0
 ok()   { print "  ok   $1"; }
@@ -22,7 +22,7 @@ waitfor() {  # waitfor <секунд> <условие>
   while (( t < $1 )); do eval "$2" && return 0; sleep 1; t=$((t+1)); done
   return 1
 }
-gen() { python3 -I -c "import sys; n=int(sys.argv[2]); s=int(sys.argv[3]); open(sys.argv[1],'w').write(''.join(f'line {i} payload {(i*7919+s)%1000} tamp e2e\n' for i in range(n)))" "$1" "$2" "${3:-1}"; }
+gen() { python3 -I -c "import sys; n=int(sys.argv[2]); s=int(sys.argv[3]); open(sys.argv[1],'w').write(''.join(f'line {i} payload {(i*7919+s)%1000} retamp e2e\n' for i in range(n)))" "$1" "$2" "${3:-1}"; }
 
 cleanup() {
   [[ -n ${DPID:-} ]] && kill $DPID 2>/dev/null
@@ -142,7 +142,7 @@ RSS=$(ps -o rss= -p $DPID); print "  RSS $(( RSS / 1024 )) МБ"
 print "== изменение, пока служба не работает"
 kill -TERM $DPID; wait $DPID 2>/dev/null; DPID=
 echo "offline change" >> $D/sub/b.json
-# Правила поменялись, пока служба не работала (как при обновлении Tamp).
+# Правила поменялись, пока служба не работала (как при обновлении Retamp).
 python3 -I -c "import json,sys; p=sys.argv[1]; c=json.load(open(p)); c['folders'][0]['excludes']['extensions'].append('zzz'); json.dump(c,open(p,'w'))" $ROOT/home/config.json
 check "! compressed $D/sub/b.json" "b.json распакован"
 "$BIN" daemon --home $ROOT/home >> $ROOT/daemon.log 2>&1 & DPID=$!

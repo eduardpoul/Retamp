@@ -1,14 +1,14 @@
 #!/bin/zsh
-# Собирает Tamp.app в build/; `./build.sh run` ещё и открывает его,
+# Собирает Retamp.app в build/; `./build.sh run` ещё и открывает его,
 # `./build.sh install` ставит в «Программы» (оттуда работает «Открывать при входе»).
-# Значок — Branding/Tamp.icns (пересобирается: swift Branding/make-icon.swift Branding).
-# Самопроверка движка (`Tamp selftest`) идёт при каждой сборке на временной папке в ~/Library/Caches.
+# Значок — Branding/Retamp.icns (пересобирается: swift Branding/make-icon.swift Branding).
+# Самопроверка движка (`Retamp selftest`) идёт при каждой сборке на временной папке в ~/Library/Caches.
 set -e
 cd "${0:A:h}"
 swift build -c release 2>&1 | grep -E "error|warning: |Build complete" || true
-BIN=.build/release/Tamp
+BIN=.build/release/Retamp
 [[ -x $BIN ]] || { echo "сборка не удалась"; exit 1; }
-APP="build/Tamp.app"
+APP="build/Retamp.app"
 # Версия: в VERSION — последняя установленная. Каждая установка — следующая (+0.0.1), первая — 0.1.0.
 LAST=$(cat VERSION 2>/dev/null || true)
 if [[ "$1" == install ]]; then
@@ -17,10 +17,10 @@ else
   VER="${LAST:-0.1.0}-dev"
 fi
 # Сборка для проверки — с другим идентификатором: две копии с одним id сбивают запуск при входе.
-if [[ "$1" == install ]]; then ID=local.tamp; NAME=Tamp; else ID=local.tamp.dev; NAME="Tamp dev"; fi
+if [[ "$1" == install ]]; then ID=local.retamp; NAME=Retamp; else ID=local.retamp.dev; NAME="Retamp dev"; fi
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/Tamp"
-cp Branding/Tamp.icns "$APP/Contents/Resources/"
+cp "$BIN" "$APP/Contents/MacOS/Retamp"
+cp Branding/Retamp.icns "$APP/Contents/Resources/"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -28,8 +28,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <key>CFBundleIdentifier</key><string>$ID</string>
 <key>CFBundleName</key><string>$NAME</string>
 <key>CFBundleDisplayName</key><string>$NAME</string>
-<key>CFBundleExecutable</key><string>Tamp</string>
-<key>CFBundleIconFile</key><string>Tamp</string>
+<key>CFBundleExecutable</key><string>Retamp</string>
+<key>CFBundleIconFile</key><string>Retamp</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$VER</string>
 <key>CFBundleVersion</key><string>$VER</string>
@@ -39,26 +39,40 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <!-- Без значка в Dock: он появляется, только пока открыто окно (NSApp.setActivationPolicy). -->
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSHumanReadableCopyright</key><string>Tamp</string>
+<key>NSHumanReadableCopyright</key><string>Retamp</string>
 </dict></plist>
 PLIST
 codesign -f -s - "$APP" 2>/dev/null
-"$APP/Contents/MacOS/Tamp" selftest || { echo "самопроверка не прошла"; exit 1; }
+"$APP/Contents/MacOS/Retamp" selftest || { echo "самопроверка не прошла"; exit 1; }
 echo "собрано: $APP ($VER)"
 case "$1" in
   run) open "$APP" ;;
   install)
     # На месте, без копий рядом: rsync поверх установленного, затем перезапуск.
-    # SIGTERM: Tamp штатно останавливает службу (дожидается файлов в работе), потом выходит.
-    if pkill -x Tamp 2>/dev/null; then for i in {1..30}; do pgrep -x Tamp >/dev/null || break; sleep 1; done; fi
-    rsync -a --delete "$APP/" /Applications/Tamp.app/
+    # SIGTERM: Retamp штатно останавливает службу (дожидается файлов в работе), потом выходит.
+    # Tamp — имя программы до 0.1.7 включительно: её тоже останавливаем, настройки Retamp заберёт сам при запуске.
+    for P in Retamp Tamp; do
+      if pkill -x $P 2>/dev/null; then for i in {1..30}; do pgrep -x $P >/dev/null || break; sleep 1; done; fi
+      if pgrep -x $P >/dev/null; then echo "$P не остановился, установка отменена"; exit 1; fi
+    done
+    OLD=/Applications/Tamp.app; LOGIN=
+    if [[ -d $OLD && "$($OLD/Contents/MacOS/Tamp login status)" == *": включён"* ]]; then
+      LOGIN=1; $OLD/Contents/MacOS/Tamp login off
+    fi
+    rsync -a --delete "$APP/" /Applications/Retamp.app/
     # Копия в build/ с тем же идентификатором сбивает систему: запуск при входе привязывается к ней.
     LSR=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
     $LSR -u "$PWD/$APP" 2>/dev/null || true; rm -rf "$APP"
-    $LSR -f /Applications/Tamp.app || true
+    $LSR -f /Applications/Retamp.app || true
+    if [[ -d $OLD ]]; then
+      $LSR -u $OLD 2>/dev/null || true
+      mv $OLD "$HOME/.Trash/Tamp $(date +%Y-%m-%d\ %H.%M.%S).app"
+      echo "старый Tamp.app — в Корзине"
+      if [[ -n $LOGIN ]]; then /Applications/Retamp.app/Contents/MacOS/Retamp login on || true; fi
+    fi
     echo "$VER" > VERSION
     # `./build.sh install --menubar` — запустить без окна (тихая установка).
-    if [[ "$2" == --menubar ]]; then open -g /Applications/Tamp.app --args --menubar; else open /Applications/Tamp.app; fi
-    echo "установлено: /Applications/Tamp.app ($VER)"
+    if [[ "$2" == --menubar ]]; then open -g /Applications/Retamp.app --args --menubar; else open /Applications/Retamp.app; fi
+    echo "установлено: /Applications/Retamp.app ($VER)"
     ;;
 esac

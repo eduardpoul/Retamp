@@ -1,4 +1,4 @@
-// Рисует значок Tamp (1024×1024) и собирает Tamp.icns: swift Branding/make-icon.swift
+// Рисует значок Retamp (1024×1024) и собирает Retamp.icns: swift Branding/make-icon.swift
 import AppKit
 
 let size: CGFloat = 1024
@@ -31,7 +31,7 @@ if let sym = NSImage(systemSymbolName: "arrow.down.and.line.horizontal.and.arrow
 img.unlockFocus()
 
 let dir = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "Branding")
-let set = dir.appendingPathComponent("Tamp.iconset")
+let set = dir.appendingPathComponent("Retamp.iconset")
 try? FileManager.default.removeItem(at: set)
 try FileManager.default.createDirectory(at: set, withIntermediateDirectories: true)
 func png(_ px: Int, _ name: String) throws {
@@ -49,7 +49,7 @@ for s in [16, 32, 128, 256, 512] {
 }
 let p = Process()
 p.executableURL = URL(fileURLWithPath: "/usr/bin/iconutil")
-p.arguments = ["-c", "icns", set.path, "-o", dir.appendingPathComponent("Tamp.icns").path]
+p.arguments = ["-c", "icns", set.path, "-o", dir.appendingPathComponent("Retamp.icns").path]
 try p.run(); p.waitUntilExit()
 try? FileManager.default.removeItem(at: set)
-print("значок: \(dir.appendingPathComponent("Tamp.icns").path)")
+print("значок: \(dir.appendingPathComponent("Retamp.icns").path)")

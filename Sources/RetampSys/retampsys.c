@@ -1,4 +1,4 @@
-#include "tampsys.h"
+#include "retampsys.h"
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
@@ -24,7 +24,7 @@ struct __attribute__((packed)) clone_out {
     uint32_t refcnt;
 };
 
-int tamp_clone_info_path(const char *path, tamp_clone_info *out) {
+int retamp_clone_info_path(const char *path, retamp_clone_info *out) {
     struct attrlist al;
     memset(&al, 0, sizeof al);
     al.bitmapcount = ATTR_BIT_MAP_COUNT;
@@ -40,11 +40,11 @@ int tamp_clone_info_path(const char *path, tamp_clone_info *out) {
     return 0;
 }
 
-static int add_id(tamp_file_id **arr, size_t *cnt, size_t *cap, uint64_t dev, uint64_t ino) {
+static int add_id(retamp_file_id **arr, size_t *cnt, size_t *cap, uint64_t dev, uint64_t ino) {
     if (ino == 0) return 0;
     if (*cnt == *cap) {
         size_t ncap = *cap ? *cap * 2 : 1024;
-        tamp_file_id *n = realloc(*arr, ncap * sizeof **arr);
+        retamp_file_id *n = realloc(*arr, ncap * sizeof **arr);
         if (!n) return -1;
         *arr = n;
         *cap = ncap;
@@ -55,7 +55,7 @@ static int add_id(tamp_file_id **arr, size_t *cnt, size_t *cap, uint64_t dev, ui
     return 0;
 }
 
-long tamp_open_files(tamp_file_id **out) {
+long retamp_open_files(retamp_file_id **out) {
     *out = NULL;
     int n = proc_listallpids(NULL, 0);
     if (n <= 0) return -1;
@@ -64,7 +64,7 @@ long tamp_open_files(tamp_file_id **out) {
     n = proc_listallpids(pids, (int)(sizeof(pid_t) * (size_t)(n + 64)));
     pid_t self = getpid();
     uid_t me = getuid();
-    tamp_file_id *arr = NULL;
+    retamp_file_id *arr = NULL;
     size_t cnt = 0, cap = 0;
     struct proc_fdinfo *fds = NULL;
     size_t fdcap = 0;
@@ -120,7 +120,7 @@ struct __attribute__((packed)) crtime_out {
     struct timespec crtime;
 };
 
-int tamp_get_crtime(const char *path, struct timespec *out) {
+int retamp_get_crtime(const char *path, struct timespec *out) {
     struct attrlist al;
     memset(&al, 0, sizeof al);
     al.bitmapcount = ATTR_BIT_MAP_COUNT;
@@ -131,7 +131,7 @@ int tamp_get_crtime(const char *path, struct timespec *out) {
     return 0;
 }
 
-int tamp_set_crtime_fd(int fd, struct timespec crtime) {
+int retamp_set_crtime_fd(int fd, struct timespec crtime) {
     struct attrlist al;
     memset(&al, 0, sizeof al);
     al.bitmapcount = ATTR_BIT_MAP_COUNT;
@@ -139,7 +139,7 @@ int tamp_set_crtime_fd(int fd, struct timespec crtime) {
     return fsetattrlist(fd, &al, &crtime, sizeof crtime, 0);
 }
 
-int tamp_set_crtime_path(const char *path, struct timespec crtime) {
+int retamp_set_crtime_path(const char *path, struct timespec crtime) {
     struct attrlist al;
     memset(&al, 0, sizeof al);
     al.bitmapcount = ATTR_BIT_MAP_COUNT;
@@ -147,7 +147,7 @@ int tamp_set_crtime_path(const char *path, struct timespec crtime) {
     return setattrlist(path, &al, &crtime, sizeof crtime, FSOPT_NOFOLLOW);
 }
 
-int tamp_process_running(const char *needle) {
+int retamp_process_running(const char *needle) {
     int n = proc_listallpids(NULL, 0);
     if (n <= 0) return 0;
     pid_t *pids = malloc(sizeof(pid_t) * (size_t)(n + 64));
@@ -166,14 +166,14 @@ int tamp_process_running(const char *needle) {
     return found;
 }
 
-uint64_t tamp_footprint(void) {
+uint64_t retamp_footprint(void) {
     task_vm_info_data_t info;
     mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
     if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &count) != KERN_SUCCESS) return 0;
     return info.phys_footprint;
 }
 
-char *tamp_windows_processes(void) {
+char *retamp_windows_processes(void) {
     int n = proc_listallpids(NULL, 0);
     if (n <= 0) return NULL;
     pid_t *pids = malloc(sizeof(pid_t) * (size_t)(n + 64));

@@ -1,8 +1,8 @@
 import CoreServices
 import Foundation
 
-/// Наблюдение за папками через FSEvents. События от самого Tamp не приходят (IgnoreSelf),
-/// а с сохранённого номера события система досылает всё, что изменилось, пока Tamp не работал.
+/// Наблюдение за папками через FSEvents. События от самого Retamp не приходят (IgnoreSelf),
+/// а с сохранённого номера события система досылает всё, что изменилось, пока Retamp не работал.
 public final class Watcher {
     public struct Event: Sendable {
         public let path: String

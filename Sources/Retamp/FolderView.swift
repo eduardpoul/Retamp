@@ -1,5 +1,5 @@
 import SwiftUI
-import TampCore
+import RetampCore
 
 struct FolderView: View {
     @EnvironmentObject var model: AppModel
@@ -87,7 +87,7 @@ struct FolderView: View {
                     }
                     Divider()
                     Button("Распаковать папку…") { model.confirmDecompress(id) }
-                    Button("Убрать из Tamp…") { model.confirmRemove(id) }
+                    Button("Убрать из Retamp…") { model.confirmRemove(id) }
                 } label: { Image(systemName: "ellipsis").frame(width: 20, height: 20) }
                     .menuStyle(.button)
                     .menuIndicator(.hidden)
@@ -152,7 +152,7 @@ struct FolderView: View {
         HStack(spacing: 14) {
             if f.busy == .estimate {
                 ProgressView().controlSize(.small)
-                Text("Оценка: Tamp сжимает файлы в памяти и ничего не записывает…")
+                Text("Оценка: Retamp сжимает файлы в памяти и ничего не записывает…")
             } else if let e = f.state.estimate {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.ok)
                 Text("Оценка: \(Fmt.bytes(e.physical)) → ≈ \(Fmt.bytes(e.expected)), освободится ≈ \(Fmt.bytes(e.saving))")
@@ -223,7 +223,7 @@ struct FolderView: View {
                     }
                     if f.config.useGlobalExcludes {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("Общие, из настроек Tamp").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            Text("Общие, из настроек Retamp").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                             GlobalSummary(set: model.snap.settings.globalExcludes)
                         }
                     } else {

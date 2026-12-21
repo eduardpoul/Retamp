@@ -68,6 +68,8 @@ enum FileOps {
 }
 
 public final class Journal: @unchecked Sendable {
+    /// Рабочая папка на других томах и её имя до переименования (версии до 0.1.7 включительно).
+    static let volumeWork = "/.retamp-work", oldVolumeWork = "/.tamp-work"
     public let homeWork: String
     public let recovered: String
     private let homeDev: UInt64
@@ -91,7 +93,7 @@ public final class Journal: @unchecked Sendable {
             dir = homeWork
         } else {
             guard let mp = Sys.mountPoint(path) else { return nil }
-            dir = (mp == "/" ? "" : mp) + "/.tamp-work"
+            dir = (mp == "/" ? "" : mp) + Self.volumeWork
         }
         if Sys.lstat(dir) == nil {
             guard mkdir(dir, 0o700) == 0 || errno == EEXIST else { return nil }
@@ -201,13 +203,18 @@ public final class Journal: @unchecked Sendable {
     @discardableResult
     public func recoverAll(roots: [String]) -> Int {
         var dirsToCheck = Set([homeWork])
-        for r in roots { if let mp = Sys.mountPoint(r) { dirsToCheck.insert((mp == "/" ? "" : mp) + "/.tamp-work") } }
+        for r in roots {
+            guard let mp = Sys.mountPoint(r) else { continue }
+            for w in [Self.volumeWork, Self.oldVolumeWork] { dirsToCheck.insert((mp == "/" ? "" : mp) + w) }
+        }
         var n = 0
         for dir in dirsToCheck {
             guard let names = try? FileManager.default.contentsOfDirectory(atPath: dir) else { continue }
             for name in names where name.hasSuffix(".json") {
                 guard let data = FileManager.default.contents(atPath: "\(dir)/\(name)"),
-                      let e = try? JSONDecoder().decode(JournalEntry.self, from: data) else { continue }
+                      var e = try? JSONDecoder().decode(JournalEntry.self, from: data) else { continue }
+                // Копия всегда лежит рядом с записью. Путь внутри записи мог устареть: папка переехала с Tamp на Retamp.
+                e.backup = "\(dir)/\(e.id).data"
                 if restore(e) { n += 1 }
             }
             // Копии без записи журнала (сбой между клоном и записью) не нужны.

@@ -1,22 +1,42 @@
 import Foundation
 
-/// Где Tamp держит свои файлы. TAMP_HOME (или --home) переносит всё в другую папку — так проверки не трогают настоящие.
+/// Где Retamp держит свои файлы. RETAMP_HOME (или --home) переносит всё в другую папку — так проверки не трогают настоящие.
 public struct AppPaths: Sendable {
     public let home: URL
     public var config: URL { home.appendingPathComponent("config.json") }
     public var database: URL { home.appendingPathComponent("state.sqlite") }
-    public var log: URL { home.appendingPathComponent("tamp.log") }
+    public var log: URL { home.appendingPathComponent("retamp.log") }
+
+    /// Папка в ~/Library/Application Support.
+    public static func support(_ name: String) -> URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(name)
+    }
 
     public init(home: URL? = nil) {
         if let home {
             self.home = home
-        } else if let env = ProcessInfo.processInfo.environment["TAMP_HOME"], !env.isEmpty {
+        } else if let env = ProcessInfo.processInfo.environment["RETAMP_HOME"], !env.isEmpty {
             self.home = URL(fileURLWithPath: env)
         } else {
-            self.home = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent("Tamp")
+            self.home = Self.support("Retamp")
         }
         try? FileManager.default.createDirectory(at: self.home, withIntermediateDirectories: true)
+    }
+}
+
+/// Переезд с Tamp: так программа называлась до версии 0.1.7 включительно.
+public enum OldTamp {
+    public enum Move: Equatable { case notNeeded, moved, busy, failed(String) }
+
+    /// Папка старых файлов целиком становится папкой Retamp: настройки, база, журнал, незаконченные записи.
+    /// Пока старый Tamp работает, её не трогаем — он пишет в те же файлы.
+    public static func adopt(from old: URL, to new: URL, oldIsRunning: () -> Bool) -> Move {
+        let fm = FileManager.default
+        guard !fm.fileExists(atPath: new.path), fm.fileExists(atPath: old.path) else { return .notNeeded }
+        if oldIsRunning() { return .busy }
+        guard rename(old.path, new.path) == 0 else { return .failed(Sys.lastError) }
+        for ext in ["", ".1"] { rename(new.path + "/tamp.log" + ext, new.path + "/retamp.log" + ext) }
+        return .moved
     }
 }
 
@@ -202,7 +222,7 @@ public struct Settings: Codable, Sendable {
     }
 
     /// Действующие правила папки одной строкой (алгоритма здесь нет: его смена не пересжимает сжатое). Не совпали с правилами последнего обхода — нужен новый:
-    /// так подхватываются и правки в окне, и смена общих правил, и обновление Tamp.
+    /// так подхватываются и правки в окне, и смена общих правил, и обновление Retamp.
     func rules(for f: FolderConfig) -> String {
         let sets = (f.useGlobalExcludes ? [globalExcludes] : []) + [f.excludes]
         let e = Set(sets.flatMap(\.extensions).map { $0.lowercased() }).sorted()
@@ -251,8 +271,9 @@ public struct Excludes: Sendable {
         folderPaths = folders.filter { $0.contains("/") }.map { $0.hasPrefix("/") ? String($0.dropFirst()) : $0 }
     }
 
-    /// Служебные файлы самого Tamp (клон-копии, временные) — всегда мимо.
-    public static func isInternal(_ name: String) -> Bool { name == ".tamp-work" || name.hasPrefix(".tamp-") }
+    /// Служебные файлы самого Retamp (клон-копии, временные) — всегда мимо.
+    /// `.tamp-` — такие же файлы от прежнего имени программы, они могли остаться после сбоя.
+    public static func isInternal(_ name: String) -> Bool { name.hasPrefix(".retamp-") || name.hasPrefix(".tamp-") }
 
     /// Папка (имя и путь внутри наблюдаемой папки) исключена вместе со всем содержимым.
     public func folder(name: String, relative: String) -> Bool {

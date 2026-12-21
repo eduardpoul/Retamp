@@ -1,5 +1,5 @@
 import SwiftUI
-import TampCore
+import RetampCore
 
 /// Главное окно: боковая панель (стекло) и содержимое на тёмном фоне.
 struct MainView: View {
@@ -42,7 +42,7 @@ struct Sidebar: View {
                             Button("Показать в Finder") { model.reveal(f.id) }
                             if f.config.enabled { Button("Проверить сейчас") { model.check(f.id) } }
                             Divider()
-                            Button("Убрать из Tamp…") { model.confirmRemove(f.id) }
+                            Button("Убрать из Retamp…") { model.confirmRemove(f.id) }
                         }
                 }
             } header: {
@@ -60,7 +60,7 @@ struct Sidebar: View {
     }
 }
 
-/// «Настройки» внизу боковой панели: открывает то же окно, что ⌘, и пункт в меню Tamp.
+/// «Настройки» внизу боковой панели: открывает то же окно, что ⌘, и пункт в меню Retamp.
 struct SettingsButton: View {
     @State private var hover = false
 
