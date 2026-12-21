@@ -140,3 +140,7 @@ tests/e2e.sh        # end-to-end test on a temporary folder
 Retamp is written in Swift with no third-party dependencies. The engine is in `Sources/RetampCore`,
 the app in `Sources/Retamp`. The notes on the on-disk format, the measurements and the recovery
 journal are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), in Russian.
+
+## License
+
+[MIT](LICENSE)
